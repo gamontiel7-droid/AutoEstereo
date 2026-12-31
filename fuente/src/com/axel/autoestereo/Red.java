@@ -68,6 +68,7 @@ final class Red {
     static final class Resultado { int codigo; String cuerpo = ""; }
 
     static Resultado pedir(String metodo, String direccion, String ruta, String llave) throws Exception {
+        if (Diente.es(direccion)) return Diente.pedir(metodo, direccion, ruta, llave);
         HttpURLConnection c = (HttpURLConnection) new URL("http://" + direccion + ruta).openConnection(Proxy.NO_PROXY);
         try {
             c.setRequestMethod(metodo);

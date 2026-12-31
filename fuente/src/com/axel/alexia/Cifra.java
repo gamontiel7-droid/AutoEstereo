@@ -1,4 +1,4 @@
-package com.axel.autoestereo;
+package com.axel.alexia;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;

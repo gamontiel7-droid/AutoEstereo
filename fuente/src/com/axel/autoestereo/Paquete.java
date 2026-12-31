@@ -13,7 +13,7 @@ import java.io.FileNotFoundException;
 
 /** Le presta al instalador de Android la version nueva ya descargada y revisada. No entrega ningun otro archivo. */
 public final class Paquete extends ContentProvider {
-    static final Uri LIGA = Uri.parse("content://com.axel.autoestereo.paquete/AutoEstereo.apk");
+    static final Uri LIGA = Uri.parse("content://com.axel.autoestereo.paquete/Estereo.apk");
     static File archivo(android.content.Context c) { return new File(c.getCacheDir(), "nueva.apk"); }
     @Override public boolean onCreate() { return true; }
     @Override public String getType(Uri u) { return "application/vnd.android.package-archive"; }
@@ -24,7 +24,7 @@ public final class Paquete extends ContentProvider {
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
         String[] n = p == null ? new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE} : p;
         Object[] v = new Object[n.length];
-        for (int i = 0; i < n.length; i++) v[i] = n[i].equals(OpenableColumns.DISPLAY_NAME) ? "AutoEstereo.apk" : n[i].equals(OpenableColumns.SIZE) ? (Object) archivo(getContext()).length() : null;
+        for (int i = 0; i < n.length; i++) v[i] = n[i].equals(OpenableColumns.DISPLAY_NAME) ? "Estereo.apk" : n[i].equals(OpenableColumns.SIZE) ? (Object) archivo(getContext()).length() : null;
         MatrixCursor c = new MatrixCursor(n);
         c.addRow(v);
         return c;

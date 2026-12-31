@@ -1,144 +1,78 @@
 package com.axel.autoestereo;
 
-/**
- * El cerebro de la musica, sin nada de Android para poder probarlo.
- * Reglas: si Spotify contesta al control, SOLO se controla. Su pantalla se abre unicamente si esta cerrado del todo, y nunca dos veces seguidas.
- * Si la musica se para sola, se le da play por el control.
- */
+import android.content.Context;
+import android.text.InputType;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** Musica sin telefono y sin hablar: se escribe o se toca un genero. */
 final class Musica {
-    interface Mano {
-        long ahora();
-        /** Spotify contesta al control. */
-        boolean listo();
-        /** 1 sonando (o cargando), 0 en pausa, -1 no se sabe. */
-        int suena();
-        String titulo();
-        /** play, pausa, siguiente, anterior, buscar, uri. */
-        boolean haz(String que, String valor);
-        /** Lo enciende por dentro, sin pantalla. */
-        void despertar();
-        void abrir(String que, String valor);
-        /** Vuelve a lo que se estaba viendo antes de abrir Spotify. */
-        void regresar();
-        boolean llamada();
-        /** Suena otra app que no es Spotify. */
-        boolean otra();
-        void di(String aviso);
-    }
-    static final long POR_DENTRO = 6000, ENTRE_ABRIR = 180000, PACIENCIA = 150000;
-    private final Mano m;
-    /** Axel quiere musica: mientras sea verdadero, el vigilante la mantiene viva. */
-    boolean quiere;
-    private static final String NADA = "encender";
-    private String que, valor = "", antes = "";
-    private String abiertaCon = "";
-    private long callarHasta, desde, proximo, abierta = -ENTRE_ABRIR * 2, pausaEn = -99999, caida, otraDesde, revivio = -99999;
-    private int veces, fallidas, seguidas;
-    private boolean pantalla, repause = true, revivida;
-    Musica(Mano m) { this.m = m; }
+    static final String[] GENEROS = {"Cumbia", "Banda", "Corridos", "Reggaetón", "Salsa", "Rock en español", "Pop en español", "Baladas", "Electrónica", "Los 80 en español", "Éxitos México", "Música relajante"};
+    private final Principal p;
+    private final Enlazado e;
+    private final TextView red;
+    private int redAntes = -1;
 
-    boolean trabajando() { return que != null; }
-    /** Lo que se le cuenta a Alexia: mientras se esta logrando, cuenta como que suena. Asi no se lleva la musica al telefono. */
-    boolean aCargo() { return que != null && !que.equals(NADA) || m.suena() == 1 || quiere && caida > 0 && m.ahora() - caida < 90000; }
-
-    void play() { pedir("play", ""); }
-    void buscar(String t) { pedir("buscar", t); }
-    void uri(String u) { pedir("uri", u); }
-    private void pedir(String q, String v) {
-        long t = m.ahora();
-        callarHasta = 0;
-        quiere = true; que = q; valor = v; desde = t; proximo = t; veces = 0; caida = 0; otraDesde = 0; fallidas = 0; seguidas = 0; revivida = false;
-        antes = m.suena() == 1 ? m.titulo() : "";
-        m.despertar();
-        tic();
-    }
-    void pausa() {
-        // Venia arrancando: cuando por fin suene, se calla.
-        if (que != null && !m.listo()) callarHasta = m.ahora() + PACIENCIA;
-        quiere = false; que = null; caida = 0; pausaEn = m.ahora(); repause = false; revivida = false;
-        m.haz("pausa", "");
-        volver();
-    }
-    void alterna() { if (m.suena() == 1 || que != null) pausa(); else play(); }
-    void salto(String q) {
-        if (!m.listo()) { play(); return; }
-        m.haz(q, "");
-        quiere = true; caida = 0;
-    }
-    /** Se cambio a la radio: Spotify se calla y el vigilante descansa. */
-    void soltar() { if (m.suena() == 1 || que != null || quiere) pausa(); quiere = false; }
-    /** Alexia pidio abrir Spotify. Si ya contesta, no hace falta. */
-    void abre() {
-        if (m.listo()) return;
-        if (que == null) { boolean q = quiere; pedir(NADA, ""); quiere = q; } // solo hace falta que este encendido
-    }
-
-    private void volver() { if (pantalla) { pantalla = false; m.regresar(); } }
-    private void listo(String aviso) { que = null; caida = 0; volver(); m.di(aviso); }
-
-    /** Se llama cada segundo. */
-    void tic() {
-        long t = m.ahora();
-        if (que != null) { cumplir(t); return; }
-        vigilar(t);
-    }
-
-    private void cumplir(long t) {
-        if (t < proximo) return;
-        proximo = t + 1000;
-        if (!m.listo()) {
-            if (t - desde < POR_DENTRO) return;
-            if (t - abierta >= ENTRE_ABRIR) { abierta = t; desde = t; pantalla = true; abiertaCon = que + valor; m.di("Spotify estaba cerrado. Lo abro una vez y espero…"); m.abrir(que, valor); return; }
-            if (t - desde > PACIENCIA) { quiere = false; listo("Spotify no respondió. Toca ▶ para intentar otra vez."); }
-            return;
+    Musica(final Principal p, final Enlazado e, LinearLayout raiz, int tapado, boolean teclado) {
+        this.p = p; this.e = e;
+        p.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING); // el campo va arriba: el teclado no lo tapa ni mueve nada
+        float W = raiz.getWidth(), H = raiz.getHeight() - tapado;
+        boolean alta = W < H * 1.6f; // media pantalla
+        float u = alta ? Math.min(W / 430f, H / 560f) : Math.min(W / 1024f, H / 456f), w = W / u, a = H / u;
+        raiz.setPadding(0, 0, 0, 0);
+        FrameLayout f = new FrameLayout(p);
+        LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, -1); q.topMargin = tapado;
+        raiz.addView(f, q);
+        poner(f, boton("Regresar", 19, u, new Runnable() { @Override public void run() { salir(null); } }), 10, 8, 120, 52, u);
+        red = p.texto("", 0, 0xFFB6C5DE); p.px(red, 17 * u); red.setGravity(android.view.Gravity.CENTER_VERTICAL); red.setMaxLines(2);
+        poner(f, red, 140, 8, w - 150, 52, u);
+        campo = new EditText(p);
+        campo.setHint("Artista, canción o género"); campo.setHintTextColor(0xFF8FA1C0); campo.setTextColor(0xFFEEF4FF); campo.setSingleLine(true);
+        campo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        campo.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        campo.setBackground(p.fondo(Principal.VIDRIO)); campo.setPadding(Math.round(14 * u), 0, Math.round(14 * u), 0); p.px(campo, 23 * u);
+        campo.setOnEditorActionListener(new TextView.OnEditorActionListener() { @Override public boolean onEditorAction(TextView v, int k, KeyEvent x) { buscar(); return true; } });
+        poner(f, campo, 10, 70, w - 140, 60, u);
+        Button b = boton("Poner", 21, u, new Runnable() { @Override public void run() { buscar(); } });
+        b.setBackground(p.fondo(0xFF19B6D9)); b.setTextColor(0xFF06121F);
+        poner(f, b, w - 120, 70, 110, 60, u);
+        // Accesos rápidos primero: éxitos, lo nuevo y aleatorio (solo canciones sonadas, se actualiza con lo más nuevo). Luego seguir/descargadas y los géneros.
+        final String[][] extra = {{"🔥 Éxitos", "poner:éxitos de hoy"}, {"🆕 Lo nuevo", "poner:lo más nuevo actual"}, {"🔀 Aleatorio", "poner:éxitos variados actuales"}, {"Seguir lo último", "seguir"}, {"Mis descargadas", "descargadas"}};
+        int total = extra.length + GENEROS.length;
+        int col = alta ? 2 : 4, fil = (total + col - 1) / col;
+        float g = 10, an = (w - g * (col + 1)) / col, al = (a - 140 - g * fil) / fil;
+        for (int i = 0; i < total; i++) {
+            final String t = i < extra.length ? extra[i][0] : GENEROS[i - extra.length];
+            final String o = i < extra.length ? extra[i][1] : "poner:" + GENEROS[i - extra.length];
+            poner(f, boton(t, 20, u, new Runnable() { @Override public void run() { salir(o); } }), g + i % col * (an + g), 140 + i / col * (al + g), an, al, u);
         }
-        int s = m.suena();
-        if (que.equals(NADA)) { listo(""); return; }
-        if (veces == 0) {
-            if (que.equals("play") && s == 1) { listo("Listo"); return; }
-            // Se acaba de abrir ya con la cancion pedida: se le da tiempo antes de repetirsela.
-            boolean ya = pantalla && abiertaCon.equals(que + valor);
-            if (!ya) m.haz(que, valor);
-            veces = 1; proximo = t + (ya ? 5000 : 3000);
-            return;
-        }
-        boolean nueva = que.equals("play") || !m.titulo().equals(antes);
-        if (s == 1 && (nueva || veces >= 3)) { listo("Listo"); return; }
-        if (veces >= 8) { listo(s == 1 ? "Listo" : "Sigo intentando…"); return; } // sigue el vigilante, sin reabrir
-        // Se insiste por el control. A veces ya tiene la cancion y solo le falta el play.
-        if (s != 1 && veces % 2 == 1) m.haz("play", ""); else m.haz(que, valor);
-        veces++;
-        proximo = t + 3500;
+        if (teclado) { campo.requestFocus(); campo.postDelayed(new Runnable() { @Override public void run() { InputMethodManager m = (InputMethodManager) p.getSystemService(Context.INPUT_METHOD_SERVICE); if (m != null) m.showSoftInput(campo, 0); } }, 300); }
+        vuelta();
     }
-
-    private void vigilar(long t) {
-        int s = m.suena();
-        if (s == 1) {
-            if (!quiere) {
-                if (t < callarHasta) { callarHasta = 0; pausaEn = t; repause = false; m.haz("pausa", ""); return; }
-                if (t - pausaEn < 4000) { if (!repause && t - pausaEn > 1500) { repause = true; m.haz("pausa", ""); } return; }
-                quiere = true; seguidas = 0; // la puso Alexia por Spotify, o Axel con la mano
-            }
-            caida = 0; otraDesde = 0; fallidas = 0; revivida = revivida || revivio > 0 && t - revivio < 5000;
-            return;
-        }
-        if (!quiere) return;
-        if (m.llamada()) { caida = 0; return; }
-        if (m.otra()) { if (otraDesde == 0) otraDesde = t; if (t - otraDesde > 20000) { quiere = false; m.di(""); } caida = 0; return; }
-        otraDesde = 0;
-        if (caida == 0) {
-            caida = t; proximo = t + 2500;
-            // Revivio bien y enseguida la volvieron a pausar: a la tercera se entiende que es a proposito.
-            if (revivida && t - revivio < 15000) seguidas++; else seguidas = 0;
-            revivida = false;
-            if (seguidas >= 2) { quiere = false; caida = 0; seguidas = 0; m.di("En pausa"); }
-            return;
-        }
-        if (t < proximo) return;
-        if (!m.listo()) { que = "play"; valor = ""; desde = t; veces = 0; proximo = t; m.despertar(); return; }
-        m.haz("play", "");
-        revivio = t;
-        fallidas++;
-        proximo = t + Math.min(30000, 3000L * fallidas); // sin internet no se le insiste a cada rato
+    private final EditText campo;
+    private void buscar() { String t = campo.getText().toString().trim(); if (!t.isEmpty()) salir("poner:" + t); }
+    private void salir(String orden) {
+        InputMethodManager m = (InputMethodManager) p.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (m != null) m.hideSoftInputFromWindow(campo.getWindowToken(), 0);
+        Principal.panel = "";
+        e.aviso = "";
+        // "poner:" va por orden() para que, conectado, lo reproduzca el teléfono (y suene donde elegiste); solo lo manda al Spotify del estéreo. "seguir"/"descargadas" son del estéreo.
+        if (orden != null) { if (orden.startsWith("poner:")) e.orden(orden); else e.aqui(orden); }
     }
+    void vuelta() {
+        Senal.medir(Solo.hayRed(p), android.os.SystemClock.elapsedRealtime());
+        if (Senal.estado == redAntes) return;
+        redAntes = Senal.estado;
+        red.setText(redAntes == Senal.SIN ? "Sin internet: solo suena lo que tengas descargado en Spotify" : Senal.nombre(redAntes));
+        red.setTextColor(Senal.color(redAntes));
+    }
+    private Button boton(String t, float s, float u, Runnable r) { Button b = p.boton(t, Principal.VIDRIO, 0xFFEEF4FF, 0, r); p.px(b, s * u); b.setPadding(4, 0, 4, 0); b.setMaxLines(2); return b; }
+    private void poner(FrameLayout f, View v, float x, float y, float w, float h, float u) { p.en(f, v, x * u, y * u, w * u, h * u); }
 }

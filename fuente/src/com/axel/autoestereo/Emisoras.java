@@ -49,6 +49,18 @@ final class Emisoras {
         String n = m.group(1) == null ? "" : m.group(1).trim();
         return n.equals("ga ga") ? null : n; // esa es cancion
     }
+    static final String QUITA = "-";
+    /** De lo que oyo Alexia ("pon la radio", "sintoniza radio universal"): nombre, "" si no dijo cual, QUITA, o null si no es de radio. */
+    static String voz(String dicho) {
+        String t = java.text.Normalizer.normalize(dicho, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9. ]", " ").replaceAll("\\s+", " ").trim();
+        t = t.replaceAll("^(?:(?:oye|ok|hey|alexa|alexia|por favor|ahora) )+", "").replaceAll(" (?:por favor|(?:en|de) (?:el|mi) (?:estereo|auto|coche|carro)|del (?:estereo|auto|coche|carro))$", "");
+        if (t.matches("(?:quita|apaga|para|cierra|deten|calla)(?:me|le)?(?: a)?(?: la| el)? radio")) return QUITA;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:(pon|ponme|ponle|sintoniza|sintonizame|toca|cambia a)|prende|prendeme|enciende|abre|abreme|quiero|quiero (?:oir|escuchar)|reproduce) (.+)").matcher(t);
+        if (!m.matches()) return null;
+        if (m.group(1) == null && !m.group(2).matches("(?:el |la |una )?radio\\b.*")) return null; // "abre una estacion de..." no es de radio
+        if (m.group(2).matches(".*\\b(?:gasolina|metro|metrobus|tren|policia|servicio)\\b.*")) return null;
+        return pide(m.group(2));
+    }
     private static String bajar(String u) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         try {

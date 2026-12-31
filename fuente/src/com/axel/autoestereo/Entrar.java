@@ -30,7 +30,7 @@ final class Entrar {
     /** Se llama desde un hilo aparte: tarda hasta 14 segundos. Regresa al telefono, o null. */
     @SuppressLint({"MissingPermission", "NewApi"}) Red.Telefono unir(String id) {
         long ahora = android.os.SystemClock.elapsedRealtime();
-        SharedPreferences p = Servicio.p(c);
+        SharedPreferences p = Enlazado.p(c);
         String red = p.getString("rp_red_" + id, ""), clave = p.getString("rp_clave_" + id, "");
         Red.Telefono t = quien(id);
         if (t != null) return t; // ya estaba adentro

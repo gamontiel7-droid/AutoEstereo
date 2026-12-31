@@ -1,6 +1,6 @@
 # Auto Estéreo
 
-App ligera para el estéreo del auto. Alexia ordena desde el teléfono; Auto Estéreo lo hace aquí: música (Spotify), radio y mapa (Waze).
+App para el estéreo del auto, con todas las funciones de Alexia Estéreo. Alexia ordena desde el teléfono y aquí se hace: música (Spotify), radio, mapa (Waze), pantalla dividida, llamadas, mensajes y traductor.
 
 ## [Descargar AutoEstereo.apk](https://github.com/gamontiel7-droid/AutoEstereo/raw/main/AutoEstereo.apk)
 
