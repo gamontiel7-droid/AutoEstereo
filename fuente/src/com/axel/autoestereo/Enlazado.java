@@ -111,7 +111,7 @@ public final class Enlazado extends Service {
         Orbe.ponerTraje(p(this).getString("traje", ""));
         Orbe.animar = p(this).getBoolean("animar", true);
         startForeground(1, nota());
-        if (actual == null) { actual = this; agarrarCandados(); solo = new Solo(this, h); sonido = new Sonido(this, h); entrar = new Entrar(this); mitad = new Mitad(this, h); regresar(); h.post(cuidar); h.postDelayed(new Runnable() { @Override public void run() { solo.mando.despertar(); } }, 8000); }
+        if (actual == null) { actual = this; late(); agarrarCandados(); solo = new Solo(this, h); sonido = new Sonido(this, h); entrar = new Entrar(this); mitad = new Mitad(this, h); regresar(); h.post(cuidar); h.postDelayed(new Runnable() { @Override public void run() { solo.mando.despertar(); } }, 8000); }
         return START_STICKY;
     }
 
@@ -197,6 +197,20 @@ public final class Enlazado extends Service {
         new Thread(new Runnable() { @Override public void run() { trabajar(mia, preferido); } }, "enlace").start();
     }
 
+    // ---------- Vigilante de la conexion ----------
+    private volatile long latido = 0; // la ultima vez que la conexion dio senales de vida
+    private void late() { latido = android.os.SystemClock.elapsedRealtime(); }
+    /** Se atoro la busqueda, o se quedo esperando que alguien elija telefono y nadie esta viendo la pantalla. */
+    static boolean atorada(boolean elegidoSolo, int fase, boolean viendo, long sin) { return !elegidoSolo && sin > (fase == ELEGIR || fase == PERMISO ? 60000 : 120000) && !(viendo && (fase == ELEGIR || fase == PERMISO)); }
+    /** Vuelve a empezar la conexion por dentro. Si ya esta trabajando sola, la musica y la pantalla no se interrumpen. */
+    private void revivir() {
+        if (!atorada(p(this).getBoolean("solo", false), fase, Principal.visible, android.os.SystemClock.elapsedRealtime() - latido)) return;
+        late();
+        final int mia = ++vuelta;
+        if (fase != SOLO) usarSolo(false);
+        new Thread(new Runnable() { @Override public void run() { trabajar(mia, p(Enlazado.this).getString("siempre", "")); } }, "enlace").start();
+    }
+
     private int vacias = 0;
     private Entrar entrar;
     private volatile boolean rpPedida;
@@ -218,8 +232,13 @@ public final class Enlazado extends Service {
     }
     private int btCuenta = 0, turnoRed = 0;
     private void trabajar(int mia, String preferido) {
-        while (mia == vuelta && !intentar(mia, preferido))
+        while (mia == vuelta) {
+            late();
+            boolean ya = false;
+            try { ya = intentar(mia, preferido); } catch (RuntimeException e) { /* un tropiezo de la red no apaga la busqueda */ }
+            if (ya) return;
             try { Thread.sleep(++vacias < 20 ? 5000 : 15000); } catch (InterruptedException e) { return; } // al principio busca seguido
+        }
     }
 
     /** Falso: no hubo telefono; el estereo sigue solo y se vuelve a buscar al rato sin interrumpir. */
@@ -275,6 +294,7 @@ public final class Enlazado extends Service {
         llave = p(this).getString("llave_" + t.id, "");
         int rechazos = 0, cortes = 0;
         while (mia == vuelta) {
+            late();
             try {
                 if (llave.isEmpty()) { if (!pedirPermiso(mia, t)) return; }
                 Red.Resultado r = Red.pedir("GET", direccion, "/estado?app=2" + cuento(), llave);
@@ -584,6 +604,7 @@ public final class Enlazado extends Service {
     private final Runnable cuidar = new Runnable() { @Override public void run() {
         if (android.os.SystemClock.elapsedRealtime() > otraBusqueda) { otraBusqueda = android.os.SystemClock.elapsedRealtime() + (Actualizador.nueva == 0 ? 60000 : 30 * 60000L); Actualizador.buscar(Enlazado.this, false); }
         if (solo != null) try { solo.tic(); } catch (RuntimeException e) { /* un tropiezo no detiene al vigilante */ }
+        revivir();
         if (Principal.visible && !Mitad.dividida()) Actualizador.ofrecer(Principal.esta != null ? Principal.esta : Enlazado.this);
         if (Principal.visible) bolaQuitada = false;
         if (fase != LISTO && sonido != null) sonido.soltar(); else if (sinSenal && sonido != null) sonido.soltarFoco();

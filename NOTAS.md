@@ -7,3 +7,5 @@
 - Radio: `Radio.java` y `Emisoras.java`. Orden: la del estéreo, una app de radio conocida, o por internet (radio-browser.info). Se reconoce por voz leyendo lo que oyó Alexia (`texto` = "Dijiste: ..."); por 30 segundos la radio le gana a Spotify, porque Alexia todavía busca "la radio" como canción. También acepta `r:`, `r:nombre` y `r:parar`.
 - Conexión igual que siempre: UDP 8788, HTTP 8787, red privada WiFi Direct; Bluetooth solo como último recurso.
 - `Linea.apk` es el complemento opcional que recuerda el tamaño de la pantalla dividida. Para rearmarlo: `LINEA=1 fuente/armar.sh`.
+- Conexión: `Enlazado.revivir()` la reinicia por dentro si lleva 2 minutos sin dar señales (1 minuto si se quedó esperando elegir teléfono y nadie ve la pantalla).
+- Reglas del Prompt Maestro Alexia que aplican aquí: Java 8 sin lambdas, botones grandes, todo gratis, no tocar Uber ni inDrive, correr las pruebas antes de publicar y decirle a Axel el peso de la app cada vez.

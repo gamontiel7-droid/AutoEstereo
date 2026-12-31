@@ -43,6 +43,7 @@ public class PruebaCerebro {
         String Q = Emisoras.QUITA; String[][] w = {{"pon la radio", ""}, {"Alexa, pon la radio en el estéreo", ""}, {"Ponme radio Universal", "universal"}, {"sintoniza la estación Los 40", "los 40"}, {"sintoniza 92.1", null}, {"quita la radio", Q}, {"apágale a la radio", Q}, {"pon Radiohead", null}, {"pon cumbias", null}, {"llévame a una estación de gasolina", null}, {"quiero una estación de metro", null}, {"abre radio fórmula", "formula"}, {"busca la radio más barata", null}};
         for (String[] x : w) ve("voz: " + x[0], Objects.equals(Emisoras.voz(x[0]), x[1]), Emisoras.voz(x[0]));
         s = listo(true); m = new Cerebro(s); corre(m, s, 3); for (int i = 0; i < 6; i++) { s.ll = true; s.est = 0; corre(m, s, 4); s.ll = false; corre(m, s, 7); } ve("platicar seguido con Alexia no deja la musica muerta", s.est == 1 && m.quiere, "");
+        ve("conexion: atorada 2 min se revive", Enlazado.atorada(false, Enlazado.LISTO, true, 121000) && !Enlazado.atorada(false, Enlazado.LISTO, true, 60000), ""); ve("conexion: eligiendo telefono no se le quita la pantalla", !Enlazado.atorada(false, Enlazado.ELEGIR, true, 999999) && Enlazado.atorada(false, Enlazado.ELEGIR, false, 61000), ""); ve("conexion: si eligio usarlo solo, se respeta", !Enlazado.atorada(true, Enlazado.SOLO, false, 999999), "");
         System.out.println(mal == 0 ? "MUSICA: TODO BIEN" : "MUSICA: HAY " + mal + " FALLAS"); System.exit(mal);
     }
 }
