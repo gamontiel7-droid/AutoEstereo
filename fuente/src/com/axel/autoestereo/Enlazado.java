@@ -238,7 +238,7 @@ public final class Enlazado extends Service {
             boolean ya = false;
             try { ya = intentar(mia, preferido); } catch (RuntimeException e) { /* un tropiezo de la red no apaga la busqueda */ }
             if (ya) return;
-            try { Thread.sleep(++vacias < 20 ? 5000 : 15000); } catch (InterruptedException e) { return; } // al principio busca seguido
+            try { Thread.sleep(++vacias < 40 ? 2500 : 8000); } catch (InterruptedException e) { return; } // al principio busca seguido
         }
     }
 
@@ -294,6 +294,10 @@ public final class Enlazado extends Service {
         nombre = t.nombre; direccion = t.direccion; id = t.id; rpPedida = false;
         llave = p(this).getString("llave_" + t.id, "");
         int rechazos = 0, cortes = 0;
+        final Pulso pu = pulso = new Pulso(android.os.SystemClock.elapsedRealtime());
+        long otraBusca = 0;
+        // El estereo va ahogado con Waze y Spotify: la conexion pasa primero.
+        try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY); } catch (RuntimeException x) { /* igual sigue */ }
         while (mia == vuelta) {
             late();
             try {
@@ -304,7 +308,7 @@ public final class Enlazado extends Service {
                 if (r.codigo == 401) { if (++rechazos >= 2) { llave = ""; p(this).edit().remove("llave_" + t.id).apply(); } continue; }
                 if (r.codigo != 200) throw new java.io.IOException("codigo");
                 rechazos = 0; cortes = 0; sinSenal = false;
-                if (android.os.SystemClock.elapsedRealtime() - ini > 1500) inestable(12000);
+                pu.bien(android.os.SystemClock.elapsedRealtime(), android.os.SystemClock.elapsedRealtime() - ini);
                 if (fase == SOLO) { cancion = ""; aviso = ""; }
                 fase = LISTO; vacias = 0;
                 final boolean bt = Diente.es(direccion);
@@ -331,14 +335,23 @@ public final class Enlazado extends Service {
                 Thread.sleep(bt ? modo != 0 ? 700 : 2000 : porWifi && modo > 1 ? 250 : oyendo || modo != 0 || auxilio > 0 ? 500 : 1000);
             } catch (InterruptedException e) { return; }
             catch (Exception e) {
-                sinSenal = true; inestable(20000);
-                if (cortes >= 1 && !Diente.es(direccion)) { // no espera a perderlo todo: prueba la otra linea
-                    Red.Telefono b = direccion.equals(Entrar.CASA) ? null : otraLinea(t.id);
+                cortes++; pu.mal();
+                long ya = android.os.SystemClock.elapsedRealtime(), sin = pu.sin(ya);
+                if (sin > Pulso.AVISA) sinSenal = true; // una que se pierde no es para asustarse
+                if (cortes >= 2 && !Diente.es(direccion) && ya > otraBusca) { // pudo cambiar de numero dentro de la misma red
+                    otraBusca = ya + 4000;
+                    Red.Telefono w = Red.buscar(avisos(), new ArrayList<String>(), 900, 8788).get(t.id);
+                    if (mia != vuelta) return;
+                    if (w != null) { if (!w.direccion.equals(direccion)) { t = w; direccion = w.direccion; } continue; }
+                }
+                // La red privada se prueba hasta que de verdad no hay otra: entrar a ella en medio de un tropiezo tiraba la buena.
+                if (sin > Pulso.OTRA && !Diente.es(direccion) && !direccion.equals(Entrar.CASA)) {
+                    Red.Telefono b = otraLinea(t.id);
                     if (mia != vuelta) return;
                     if (b != null) { t = b; direccion = b.direccion; cortes = 0; otroWifi = android.os.SystemClock.elapsedRealtime() + 12000; continue; }
                 }
-                if (++cortes >= 4) { if (mia == vuelta) { usarSolo(false); final String se = "Se fue tu teléfono. Sigo aquí sola y lo busco."; aviso = se; h.postDelayed(new Runnable() { @Override public void run() { if (aviso.equals(se)) aviso = ""; } }, 8000); trabajar(mia, t.id); } return; }
-                try { Thread.sleep(1500); } catch (InterruptedException x) { return; }
+                if (pu.sin(android.os.SystemClock.elapsedRealtime()) > Pulso.IDO) { if (mia == vuelta) { usarSolo(false); final String se = "Se fue tu teléfono. Sigo aquí sola y lo busco."; aviso = se; h.postDelayed(new Runnable() { @Override public void run() { if (aviso.equals(se)) aviso = ""; } }, 8000); trabajar(mia, t.id); } return; }
+                try { Thread.sleep(Pulso.espera(cortes)); } catch (InterruptedException x) { return; }
             }
         }
     }
@@ -505,14 +518,20 @@ public final class Enlazado extends Service {
     void soloMapa() { bolaQuitada = false; mitad.cerrarTodo(); }
     String nombreUltima() { return ultima.equals(Mapas.MAPS) ? "Maps" : ultima.equals(Mapas.SPOTIFY) ? "Spotify" : "Waze"; }
     /** El telefono y el estereo se estan hablando. */
-    private volatile long malaHasta = 0;
+    private volatile Pulso pulso;
     private volatile boolean enUso = true;
-    private void inestable(long ms) { malaHasta = android.os.SystemClock.elapsedRealtime() + ms; }
     /** El recuadro del telefono. 0 sin telefono, 1 inestable (amarillo), 2 estable. */
-    int conexion() { return fase != LISTO ? 0 : sinSenal || android.os.SystemClock.elapsedRealtime() < malaHasta ? 1 : 2; }
+    int conexion() { return fase != LISTO ? 0 : sinSenal || pulso != null && pulso.inestable(android.os.SystemClock.elapsedRealtime()) ? 1 : 2; }
+    /** Para la foto del menu: por donde va, que tan fuerte llega el WiFi y cuanto falla. */
+    String diceConexion() {
+        if (fase != LISTO || pulso == null) return "sin teléfono";
+        String w = "";
+        try { android.net.wifi.WifiInfo i = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).getConnectionInfo(); if (i != null && i.getNetworkId() >= 0) w = ", señal " + i.getRssi() + (i.getFrequency() > 4000 ? " (5G)" : " (2.4)"); } catch (RuntimeException x) { /* no lo deja ver */ }
+        return (Diente.es(direccion) ? "Bluetooth" : direccion.equals(Entrar.CASA) ? "red privada" : "WiFi") + w + ", " + pulso.dice();
+    }
     String diceTelefono() { int k = conexion(); return k == 0 ? "Sin teléfono\nToca para elegir" : nombre + "\n" + (sinSenal ? "Reconectando…" : k == 1 ? "Conexión inestable" : enUso ? "Conectado, en uso" : "Conectado, en pausa"); }
     /** Se puede cambiar de WiFi sin perder al telefono. */
-    boolean libreDeRed() { return fase == SOLO || fase == LISTO && (direccion.equals(Entrar.CASA) || Diente.es(direccion)); }
+    boolean libreDeRed() { return fase == SOLO; } // con telefono no se buscan redes: rastrear corta la conexion
     SpotifyWeb.Almacen almacen() { return new SpotifyWeb.Almacen() { @Override public String leer(String k) { return p(Enlazado.this).getString(k, ""); } @Override public void guardar(String k, String v) { p(Enlazado.this).edit().putString(k, v).apply(); } }; }
     Nube.Casa casaNube() { return new Nube.Casa() {
         @Override public String[] nombres() { if (misNombres == null) cuento(); try { return java.net.URLDecoder.decode(misNombres == null ? "" : misNombres, "UTF-8").split("\\|"); } catch (java.io.UnsupportedEncodingException x) { return new String[0]; } }
@@ -706,7 +725,7 @@ public final class Enlazado extends Service {
         if (k.isEmpty()) return;
         try { ordenes.execute(new Runnable() { @Override public void run() {
             try { Red.Resultado r = Red.pedir("POST", d, "/orden?o=" + o, k); if (r.codigo == 200) { JSONObject j = new JSONObject(r.cuerpo); estado = j.optString("estado"); oyendo = j.optBoolean("oyendo"); dj = j.optBoolean("dj"); remix = j.optBoolean("remix"); modo = j.optInt("modo", oyendo ? 1 : 0); } }
-            catch (Exception e) { sinSenal = true; if (o.equals("musica")) aqui("seguir"); }
+            catch (Exception e) { if (pulso != null) pulso.mal(); if (o.equals("musica")) aqui("seguir"); }
         } }); } catch (RuntimeException e) { /* cerrando */ }
     }
 

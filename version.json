@@ -1,10 +1,15 @@
 {
- "codigo": 66,
- "nombre": "4.6",
- "archivo": "AutoEstereo-4.6.apk",
- "sha256": "3d507446454554c897786443a4871ce5bd7ca4c6ea51400e3308a731d2a38793",
- "cambios": "La ventana de Spotify ya nunca se abre sola ni tapa Waze. Solo se abre si tocas su botón o lo pides.",
+ "codigo": 67,
+ "nombre": "4.7",
+ "archivo": "AutoEstereo-4.7.apk",
+ "sha256": "7dde4cd957cf5cee2479213d3afa28ab10fac5e7f9fb4f83f17c9a943dc2fd7a",
+ "cambios": "Conexión más firme con el teléfono: ya no se cambia de red por un tropiezo y se recupera más rápido.",
  "historia": [
+  {
+   "codigo": 67,
+   "nombre": "4.7",
+   "cambios": "Conexión más firme con el teléfono: ya no se cambia de red por un tropiezo y se recupera más rápido."
+  },
   {
    "codigo": 66,
    "nombre": "4.6",

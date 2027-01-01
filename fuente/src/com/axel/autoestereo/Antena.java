@@ -61,7 +61,7 @@ final class Antena {
             malas.put(puesta, t + CASTIGO); probando = 0; dejar(w);
             return;
         }
-        if (hay) { sinDesde = 0; if (enGratis() && t - barrido > 60000) { barrido = t; w.startScan(); if (propiaCerca(w)) dejar(w); } return; }
+        if (hay) { sinDesde = 0; if (e.libreDeRed() && enGratis() && t - barrido > 60000) { barrido = t; w.startScan(); if (propiaCerca(w)) dejar(w); } return; }
         // Con el telefono en la misma red no se mueve: perderlo seria peor que quedarse sin internet.
         if (!e.libreDeRed()) { sinDesde = 0; return; }
         if (sinDesde == 0) { sinDesde = t; return; }
