@@ -5,42 +5,37 @@ public class PruebaCerebro {
     static int mal = 0;
     static void ve(String n, boolean b, Object d) { System.out.println((b ? "bien " : "MAL  ") + n + (b ? "" : "  -> " + d)); if (!b) mal++; }
     static class Sp implements Cerebro.Mano {
-        long t = 1000000; boolean abierto, dentro; long arranca = 40000, listoEn = -1; int est = -1; String cancion = "", vieja = "Vieja"; int abrio, plays, buscas, pausas, regresos; boolean ll, ot, sinred, sordo; String avis = "", ultimaBusca = "", conQue = "";
-        void paso() { t += 1000; if (listoEn > 0 && t >= listoEn) { listoEn = -1; abierto = true; est = 0; cancion = vieja; if (conQue.startsWith("buscar")) { cancion = conQue; est = 1; } } }
+        long t = 1000000; boolean abierto, dentro, teclas; long arranca = 40000, listoEn = -1; int est = -1, plays, buscas, pausas, toques, dudas; String cancion = "", avis = ""; boolean ll, ot, sinred, sordo;
+        void paso() { t += 1000; if (listoEn > 0 && t >= listoEn) { listoEn = -1; abierto = true; est = 0; cancion = "Vieja"; } }
         public long ahora() { return t; } public boolean listo() { return abierto; } public int suena() { return abierto ? est : -1; } public String titulo() { return abierto ? cancion : ""; }
-        public boolean haz(String q, String v) { if (!abierto) return false; if (q.equals("play")) { plays++; if (!sinred) est = 1; } else if (q.equals("pausa")) { pausas++; est = 0; } else if (q.equals("buscar")) { buscas++; ultimaBusca = v; if (!sinred && !sordo) { cancion = v; est = 1; } } else if (q.equals("uri")) { cancion = v; est = 1; } else { cancion += "+"; est = 1; } return true; }
-        public boolean directo() { return !teclas; } public void dudar() { dudas++; } boolean teclas; int dudas; public void despertar() { if (dentro && !abierto && listoEn < 0) listoEn = t + 2000; }
-        public void abrir(String q, String v) { abrio++; if (abierto) { cancion = v; est = 1; return; } conQue = q + v; listoEn = t + arranca; } public void regresar() { regresos++; } public boolean llamada() { return ll; } public boolean otra() { return ot; } public void di(String a) { avis = a; }
+        public boolean haz(String q, String v) { if (!abierto) { if (q.equals("play")) { toques++; if (dentro && listoEn < 0) listoEn = t + arranca; } return false; } if (q.equals("play")) { plays++; if (!sinred) est = 1; } else if (q.equals("pausa")) { pausas++; est = 0; } else if (q.equals("buscar")) { buscas++; if (!sinred && !sordo) { cancion = v; est = 1; } } else if (q.equals("uri")) { cancion = v; est = 1; } else { cancion += "+"; est = 1; } return true; }
+        public void despertar() { } public boolean llamada() { return ll; } public boolean otra() { return ot; } public void di(String a) { avis = a; } public boolean directo() { return !teclas; } public void dudar() { dudas++; }
     }
     static void corre(Cerebro m, Sp s, int seg) { for (int i = 0; i < seg; i++) { s.paso(); m.tic(); } }
     static Sp listo(boolean toca) { Sp s = new Sp(); s.abierto = true; s.est = toca ? 1 : 0; s.cancion = "Vieja"; return s; }
     public static void main(String[] z) {
-        Sp s = new Sp(); Cerebro m = new Cerebro(s); m.buscar("cumbia"); boolean cargo = true; int k = 0;
-        for (; k < 70; k++) { s.paso(); m.tic(); cargo &= m.aCargo(); }
-        ve("cerrado y tarda 40 s: se abre UNA vez", s.abrio == 1, s.abrio); ve("todo ese rato Alexia sabe que el estereo se encarga (no al telefono)", cargo, ""); ve("termina sonando lo pedido", s.est == 1 && s.cancion.contains("cumbia"), s.cancion); ve("regresa al mapa una vez", s.regresos == 1, s.regresos);
-        s = new Sp(); s.arranca = 100000; m = new Cerebro(s); m.play(); corre(m, s, 20); m.buscar("banda"); m.abre(); m.buscar("salsa"); corre(m, s, 120);
-        ve("tarda 100 s y llegan mas ordenes: una sola apertura", s.abrio == 1, s.abrio); ve("gana la ultima orden", s.cancion.equals("salsa") && s.est == 1, s.cancion);
-        s = new Sp(); s.dentro = true; m = new Cerebro(s); m.play(); corre(m, s, 10); ve("si enciende por dentro no se abre su pantalla", s.abrio == 0 && s.est == 1, s.abrio);
-        s = listo(true); m = new Cerebro(s); m.buscar("rock"); corre(m, s, 15); ve("ya abierto: cambia de cancion sin abrir", s.abrio == 0 && s.cancion.equals("rock") && s.buscas == 1, s.buscas + s.cancion);
-        s = listo(true); s.sordo = true; m = new Cerebro(s); m.buscar("rock"); corre(m, s, 60); ve("no acepta la busqueda: no se abre ni se cicla", s.abrio == 0 && s.buscas < 9 && !m.trabajando() && s.est == 1, s.buscas);
-        s = listo(true); m = new Cerebro(s); corre(m, s, 3); s.est = 0; corre(m, s, 6); ve("se detiene sola: vuelve por el control", s.est == 1 && s.abrio == 0 && s.plays == 1, s.plays);
-        int cortes = 0; for (int i = 0; i < 10; i++) { corre(m, s, 40); s.est = 0; corre(m, s, 6); cortes += s.est; } ve("se corta 10 veces en el viaje: vuelve las 10", cortes == 10 && s.abrio == 0, cortes);
+        Sp s = new Sp(); s.dentro = true; Cerebro m = new Cerebro(s); m.buscar("cumbia"); boolean cargo = true; for (int k = 0; k < 70; k++) { s.paso(); m.tic(); cargo &= m.aCargo(); }
+        ve("dormido y tarda 40 s: despierta por dentro y pone lo pedido", s.est == 1 && s.cancion.equals("cumbia"), s.cancion); ve("todo ese rato Alexia sabe que el estereo se encarga", cargo, ""); ve("no lo atosiga", s.toques <= 6, s.toques);
+        s = new Sp(); s.dentro = true; s.arranca = 100000; m = new Cerebro(s); m.play(); corre(m, s, 20); m.buscar("banda"); m.abre(); m.buscar("salsa"); corre(m, s, 120); ve("tarda 100 s y llegan mas ordenes: gana la ultima", s.cancion.equals("salsa") && s.est == 1, s.cancion);
+        s = listo(true); m = new Cerebro(s); m.buscar("rock"); corre(m, s, 15); ve("ya abierto: cambia de cancion sin abrir", s.cancion.equals("rock") && s.buscas == 1, s.buscas);
+        s = listo(true); s.sordo = true; m = new Cerebro(s); m.buscar("rock"); corre(m, s, 60); ve("no acepta la busqueda: no se abre ni se cicla", s.buscas < 9 && !m.trabajando() && s.est == 1, s.buscas);
+        s = listo(true); m = new Cerebro(s); corre(m, s, 3); s.est = 0; corre(m, s, 6); ve("se detiene sola: vuelve por el control", s.est == 1 && s.plays == 1, s.plays);
+        int cortes = 0; for (int i = 0; i < 10; i++) { corre(m, s, 40); s.est = 0; corre(m, s, 6); cortes += s.est; } ve("se corta 10 veces en el viaje: vuelve las 10", cortes == 10, cortes);
         s = listo(true); m = new Cerebro(s); corre(m, s, 3); m.pausa(); corre(m, s, 300); ve("pausa pedida: se queda en pausa", s.est == 0 && s.plays == 0, s.plays);
         s = listo(true); m = new Cerebro(s); corre(m, s, 3); m.pausa(); s.est = 1; corre(m, s, 30); ve("la pausa se repite si no le hizo caso", s.est == 0, "");
         s = listo(true); m = new Cerebro(s); corre(m, s, 3); for (int i = 0; i < 3; i++) { s.est = 0; corre(m, s, 6); } corre(m, s, 60); ve("3 pausas seguidas en la app: se entiende que es a proposito", s.est == 0 && !m.quiere, s.plays);
-        s = listo(true); m = new Cerebro(s); corre(m, s, 3); s.est = 0; s.sinred = true; corre(m, s, 300); int p = s.plays; s.sinred = false; corre(m, s, 40); ve("sin internet 5 min: insiste poco y vuelve al regresar", s.est == 1 && p < 25 && s.abrio == 0, p);
+        s = listo(true); m = new Cerebro(s); corre(m, s, 3); s.est = 0; s.sinred = true; corre(m, s, 300); int p = s.plays; s.sinred = false; corre(m, s, 40); ve("sin internet 5 min: insiste poco y vuelve al regresar", s.est == 1 && p < 25, p);
         s = listo(true); m = new Cerebro(s); corre(m, s, 3); s.ll = true; s.est = 0; corre(m, s, 120); boolean q = s.plays == 0; s.ll = false; corre(m, s, 8); ve("en llamada se calla; al colgar vuelve", q && s.est == 1, s.plays);
         s = listo(true); m = new Cerebro(s); corre(m, s, 3); s.ot = true; s.est = 0; corre(m, s, 60); s.ot = false; corre(m, s, 30); ve("puso otra app: no le pelea", s.plays == 0, s.plays);
         s = listo(true); m = new Cerebro(s); corre(m, s, 3); m.soltar(); corre(m, s, 60); ve("al pasar a la radio Spotify se queda callado", s.est == 0 && s.plays == 0, "");
-        s = new Sp(); m = new Cerebro(s); m.play(); corre(m, s, 15); m.pausa(); corre(m, s, 20); s.est = s.abierto ? 1 : s.est; corre(m, s, 60); if (s.abierto) s.est = 1; corre(m, s, 3); ve("pausa mientras abria: cuando arranca se calla", s.est == 0 || s.pausas > 0, s.pausas);
-        s = new Sp(); s.arranca = 9999999; m = new Cerebro(s); m.play(); corre(m, s, 900); ve("Spotify muerto: no se abre a cada rato y se rinde", s.abrio == 1 && !m.trabajando() && !m.aCargo(), s.abrio);
-        s = listo(true); m = new Cerebro(s); corre(m, s, 3); s.abierto = false; s.est = -1; s.arranca = 20000; corre(m, s, 60); ve("Android cerro Spotify: se abre una vez y sigue", s.abrio == 1 && s.est == 1, s.abrio);
+        s = new Sp(); s.dentro = true; m = new Cerebro(s); m.play(); corre(m, s, 15); m.pausa(); corre(m, s, 30); s.est = 1; corre(m, s, 8); ve("pausa mientras despertaba: cuando suena se calla", s.est == 0, s.pausas);
+        s = new Sp(); m = new Cerebro(s); m.play(); corre(m, s, 900); ve("Spotify cerrado de verdad: avisa, no abre nada y se rinde", !m.trabajando() && !m.aCargo() && s.avis.contains("botón Spotify") && s.toques < 20, s.toques + s.avis);
+        s.listoEn = s.t + 5000; m.buscar("rock"); corre(m, s, 20); ve("lo abre Axel a mano: entra lo pedido", s.est == 1 && s.cancion.equals("rock"), s.cancion);
         s = listo(false); m = new Cerebro(s); corre(m, s, 5); s.est = 1; corre(m, s, 5); s.est = 0; corre(m, s, 6); ve("la puso Alexia por Spotify: tambien la cuida", s.est == 1, "");
-        s = listo(false); m = new Cerebro(s); m.abre(); corre(m, s, 30); ve("Alexia pide abrir y ya esta abierto: no hace nada", s.abrio == 0 && s.plays == 0, s.abrio);
-        s = listo(true); s.teclas = true; m = new Cerebro(s); m.buscar("rock"); corre(m, s, 30); ve("por teclas: busca abriendo una vez y regresa", s.abrio == 1 && s.regresos == 1 && s.cancion.equals("rock") && s.buscas == 0, s.abrio + " " + s.regresos);
-        s.est = 0; corre(m, s, 8); ve("por teclas: el vigilante no abre nada", s.est == 1 && s.abrio == 1, s.abrio);
-        s = new Sp(); s.teclas = true; m = new Cerebro(s); m.buscar("salsa"); corre(m, s, 70); ve("por teclas y cerrado 40 s: una apertura", s.abrio == 1 && s.est == 1 && s.regresos == 1, s.abrio);
-        s = listo(true); s.teclas = true; m = new Cerebro(s); corre(m, s, 3); s.est = 0; s.sinred = true; corre(m, s, 120); ve("por teclas: si no hace caso, duda", s.dudas > 0 && s.abrio == 0, s.dudas);
+        s = listo(false); m = new Cerebro(s); m.abre(); corre(m, s, 30); ve("Alexia pide abrir y ya esta abierto: no hace nada", s.plays == 0, s.plays);
+        s = listo(false); s.teclas = true; m = new Cerebro(s); m.buscar("rock"); corre(m, s, 30); ve("sin cuenta: suena lo que haya y dice que falta", s.est == 1 && s.buscas == 0 && s.avis.contains("Conectar Spotify"), s.avis);
+        s = listo(true); s.teclas = true; m = new Cerebro(s); corre(m, s, 3); s.est = 0; s.sinred = true; corre(m, s, 120); ve("por teclas: si no hace caso, duda", s.dudas > 0, s.dudas);
+        ve("Alexia manda abrir Spotify sola: no", !Enlazado.loPidio("Dijiste: pon cumbias", "spotify") && !Enlazado.loPidio("", "spotify") && !Enlazado.loPidio("Dijiste: pon música de spotify", "spotify"), ""); ve("Axel lo pide: si", Enlazado.loPidio("Dijiste: abre Spotify en el estéreo", "spotify") && Enlazado.loPidio("Dijiste: abre el menú", "menu"), "");
         ve("lo que suena", Mando.calcula(true, true, true, 9000) == 1 && Mando.calcula(true, true, false, 9000) == 0 && Mando.calcula(true, false, true, 9000) == 0 && Mando.calcula(false, false, true, 0) == 1, "");
         String[][] r = {{"la radio", ""}, {"Radio Universal", "universal"}, {"la estación Los 40", "los 40"}, {"radio fm", ""}, {"Radiohead", null}, {"corridos", null}, {"radio ga ga", null}};
         for (String[] x : r) ve("pide " + x[0], Objects.equals(Emisoras.pide(x[0]), x[1]), Emisoras.pide(x[0]));

@@ -2,7 +2,7 @@ package com.axel.autoestereo;
 
 /**
  * El cerebro de la musica, sin nada de Android para poder probarlo.
- * Reglas: si Spotify contesta al control, SOLO se controla. Su pantalla se abre unicamente si esta cerrado del todo, y nunca dos veces seguidas.
+ * Regla de Axel: la pantalla de Spotify NUNCA se abre sola (tapaba Waze y trababa el estereo). Solo la abre el, con su boton. Aqui se despierta por dentro y se controla.
  * Si la musica se para sola, se le da play por el control.
  */
 final class Cerebro {
@@ -17,28 +17,24 @@ final class Cerebro {
         boolean haz(String que, String valor);
         /** Lo enciende por dentro, sin pantalla. */
         void despertar();
-        void abrir(String que, String valor);
-        /** Falso: Spotify no acepta control directo; se maneja por teclas y las busquedas necesitan su pantalla. */
+        /** Falso: solo se puede por teclas: play, pausa y cambiar; no se puede buscar. */
         boolean directo();
         /** No hace caso: ha de estar cerrado. */
         void dudar();
-        /** Vuelve a lo que se estaba viendo antes de abrir Spotify. */
-        void regresar();
         boolean llamada();
         /** Suena otra app que no es Spotify. */
         boolean otra();
         void di(String aviso);
     }
-    static final long POR_DENTRO = 6000, ENTRE_ABRIR = 180000, PACIENCIA = 150000;
+    static final long TOQUE = 10000, PACIENCIA = 150000;
     private final Mano m;
     /** Axel quiere musica: mientras sea verdadero, el vigilante la mantiene viva. */
     boolean quiere;
     private static final String NADA = "encender";
     private String que, valor = "", antes = "";
-    private String abiertaCon = "";
-    private long callarHasta, desde, proximo, abierta = -ENTRE_ABRIR * 2, pausaEn = -99999, caida, otraDesde, revivio = -99999;
+    private long callarHasta, desde, proximo, toque, pausaEn = -99999, caida, otraDesde, revivio = -99999;
     private int veces, fallidas, seguidas;
-    private boolean mandada, tocada, pantalla, repause = true, revivida;
+    private boolean repause = true, revivida;
     Cerebro(Mano m) { this.m = m; }
 
     boolean trabajando() { return que != null; }
@@ -50,7 +46,7 @@ final class Cerebro {
     void uri(String u) { pedir("uri", u); }
     private void pedir(String q, String v) {
         long t = m.ahora();
-        callarHasta = 0; mandada = false; tocada = false;
+        callarHasta = 0; toque = 0;
         quiere = true; que = q; valor = v; desde = t; proximo = t; veces = 0; caida = 0; otraDesde = 0; fallidas = 0; seguidas = 0; revivida = false;
         antes = m.suena() == 1 ? m.titulo() : "";
         m.despertar();
@@ -61,7 +57,6 @@ final class Cerebro {
         if (que != null && !m.listo()) callarHasta = m.ahora() + PACIENCIA;
         quiere = false; que = null; caida = 0; pausaEn = m.ahora(); repause = false; revivida = false;
         m.haz("pausa", "");
-        volver();
     }
     void alterna() { if (m.suena() == 1 || que != null) pausa(); else play(); }
     void salto(String q) {
@@ -77,8 +72,7 @@ final class Cerebro {
         if (que == null) { boolean q = quiere; pedir(NADA, ""); quiere = q; } // solo hace falta que este encendido
     }
 
-    private void volver() { if (pantalla) { pantalla = false; m.regresar(); } }
-    private void listo(String aviso) { que = null; caida = 0; volver(); m.di(aviso); }
+    private void listo(String aviso) { que = null; caida = 0; m.di(aviso); }
 
     /** Se llama cada segundo. */
     void tic() {
@@ -91,25 +85,21 @@ final class Cerebro {
         if (t < proximo) return;
         proximo = t + 1000;
         if (!m.listo()) {
-            // Por teclas, el play a veces lo despierta sin abrir su pantalla.
-            if (!tocada && !m.directo() && !que.equals(NADA)) { tocada = true; m.haz("play", ""); }
-            if (t - desde < POR_DENTRO) return;
-            if (t - abierta >= ENTRE_ABRIR) { abierta = t; desde = t; pantalla = true; abiertaCon = que + valor; m.di("Spotify estaba cerrado. Lo abro una vez y espero…"); m.abrir(que, valor); return; }
-            if (t - desde > PACIENCIA) { quiere = false; listo("Spotify no respondió. Toca ▶ para intentar otra vez."); }
+            // Dormido: se le toca por dentro cada 10 segundos, sin abrir nada. El play lo despierta.
+            if (t >= toque) { toque = t + TOQUE; m.despertar(); if (!que.equals(NADA)) m.haz("play", ""); if (t - desde > 20000) m.di("Despertando a Spotify…"); }
+            if (t - desde > PACIENCIA) { quiere = false; listo("Spotify no responde. Toca el botón Spotify una vez y regresa."); }
             return;
         }
         int s = m.suena();
         if (que.equals(NADA)) { listo(""); return; }
         if (veces == 0) {
             if (que.equals("play") && s == 1) { listo("Listo"); return; }
-            // Se acaba de abrir ya con la cancion pedida: se le da tiempo antes de repetirsela.
-            boolean ya = pantalla && abiertaCon.equals(que + valor);
-            if (ya) mandada = true; else manda();
-            veces = 1; proximo = t + (ya ? 5000 : 3000);
+            manda();
+            veces = 1; proximo = t + 3000;
             return;
         }
         boolean nueva = que.equals("play") || !m.titulo().equals(antes);
-        if (s == 1 && (nueva || veces >= 3)) { listo("Listo"); return; }
+        if (s == 1 && (nueva || veces >= 3)) { listo(m.directo() || que.equals("play") ? "Listo" : "Para pedir canciones toca “Conectar Spotify”"); return; }
         if (veces >= 8) { listo(s == 1 ? "Listo" : "Sigo intentando…"); return; } // sigue el vigilante, sin reabrir
         // Se insiste por el control. A veces ya tiene la cancion y solo le falta el play.
         if (s != 1 && veces % 2 == 1) m.haz("play", ""); else if (s != 1 || m.directo()) manda();
@@ -118,13 +108,8 @@ final class Cerebro {
         proximo = t + 3500;
     }
 
-    /** Por teclas no se puede buscar: se abre su pantalla con la busqueda, una sola vez por orden, y luego puro play. */
-    private void manda() {
-        if (m.directo() || que.equals("play")) { m.haz(que, valor); return; }
-        if (mandada) { m.haz("play", ""); return; }
-        mandada = true; pantalla = true; abiertaCon = que + valor;
-        m.abrir(que, valor);
-    }
+    /** Por teclas no se puede buscar: sigue la musica que haya y se dice que falta. */
+    private void manda() { if (m.directo() || que.equals("play")) m.haz(que, valor); else m.haz("play", ""); }
 
     private void vigilar(long t) {
         int s = m.suena();

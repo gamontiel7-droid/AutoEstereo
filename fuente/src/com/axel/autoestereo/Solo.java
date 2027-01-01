@@ -78,7 +78,7 @@ final class Solo {
         else if (o.equals("parar")) e.sonido.parar(new Runnable() { @Override public void run() { if (!cerebro.trabajando() && mando.suena() != 1 && activa()) tecla(KeyEvent.KEYCODE_MEDIA_PAUSE); cerebro.pausa(); } });
         else if (o.equals("despierta")) mando.despertar();
         else if (o.equals("abre")) { if (!falta()) cerebro.abre(); } // si ya contesta, no se vuelve a abrir
-        else if (o.equals("regresa")) { if (!cerebro.trabajando()) regresa(); } // si apenas va abriendo, regresa sola al terminar
+        else if (o.equals("regresa")) { /* ya no se abre nada, no hay de donde regresar */ }
         else if (o.equals("seguir") || o.equals("musica")) seguir();
         else if (o.equals("descargadas")) sinRed();
         else if (o.startsWith("sinred:")) { String u = o.substring(7); if (u.startsWith("spotify:")) Enlazado.p(e).edit().putString("sin_red", u).apply(); sinRed(); }
@@ -105,17 +105,8 @@ final class Solo {
         @Override public String titulo() { return mando.titulo(); }
         @Override public boolean haz(String q, String v) { return mando.haz(q, v); }
         @Override public void despertar() { mando.despertar(); }
-        @Override public void abrir(String q, String v) {
-            apuntar(); mando.abierto();
-            try {
-                if (q.equals("buscar")) { e.lanzar(new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(Mapas.SPOTIFY).putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra("query", v).putExtra(android.app.SearchManager.QUERY, v)); return; }
-                if (q.equals("uri")) { e.lanzar(new Intent(Intent.ACTION_VIEW, Uri.parse(v)).setPackage(Mapas.SPOTIFY)); return; }
-            } catch (RuntimeException x) { /* se abre normal */ }
-            e.abrir(Mapas.SPOTIFY, "Spotify");
-        }
         @Override public boolean directo() { return mando.directo(); }
         @Override public void dudar() { mando.dudar(); }
-        @Override public void regresar() { regresa(); }
         @Override public boolean llamada() { int m = ((AudioManager) e.getSystemService(Context.AUDIO_SERVICE)).getMode(); return e.llamada > 0 || m == AudioManager.MODE_RINGTONE || m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION || e.traduciendo || e.sonido != null && e.sonido.ocupado(); }
         @Override public boolean otra() { return mando.suena() != 1 && activa(); }
         @Override public void di(String a) { avisar(a); }
@@ -127,19 +118,12 @@ final class Solo {
     private long proximo = 0;
     void tic() { long t = SystemClock.elapsedRealtime(); if (t < proximo) return; proximo = t + 950; radio.tic(); mando.tic(); cerebro.tic(); fiesta.tic(); mantener(t); }
     private long calentar = SystemClock.elapsedRealtime() + 25000, sinRedDesde = 0;
-    private boolean calentada, cambiada;
-    /** Spotify siempre listo de fondo, y lo descargado si se va el internet. */
+    private boolean cambiada;
+    /** Spotify despierto de fondo, y lo descargado si se va el internet. */
     private void mantener(long t) {
         if (t > calentar && !cerebro.trabajando()) {
             calentar = t + 60000;
-            // Recien prendido el estereo y sin senales de Spotify: esta cerrado de verdad.
-            boolean recien = t < 6 * 60000 && !calentada && !mando.seguro();
-            if (recien) mando.dudar();
-            if (!mando.listo()) {
-                mando.despertar();
-                // Al prender el estereo se abre una sola vez, para que ya este listo cuando se pida. Nunca encima del mapa.
-                if (!calentada && instalado() && Principal.visible && e.llamada == 0 && !activa()) { calentada = true; cerebro.abre(); }
-            } else calentada = true;
+            if (!mando.listo()) mando.despertar(); // por dentro, sin abrir su pantalla
         }
         if (Senal.estado != Senal.SIN) { sinRedDesde = 0; cambiada = false; return; }
         if (sinRedDesde == 0) sinRedDesde = t;
@@ -151,16 +135,6 @@ final class Solo {
     private boolean instalado() { return e.getPackageManager().getLaunchIntentForPackage(Mapas.SPOTIFY) != null; }
     private boolean activa() { return ((AudioManager) e.getSystemService(Context.AUDIO_SERVICE)).isMusicActive(); }
     private static final String GUARDADAS = "spotify:collection:tracks";
-    private boolean abri; // se abrio la pantalla de Spotify: hay que regresar a lo que estaba viendo
-    private boolean veia;
-    private String mapa = Mapas.WAZE;
-    private void apuntar() { if (abri) return; abri = true; veia = Principal.visible; if (!e.ultima.equals(Mapas.SPOTIFY)) mapa = e.ultima; }
-    private void regresa() {
-        if (!abri) return;
-        abri = false;
-        e.ultima = mapa;
-        if (Mitad.dividida() || !veia) e.abrir(mapa, mapa.equals(Mapas.MAPS) ? "Google Maps" : "Waze"); else e.menu();
-    }
     private boolean falta() { if (instalado()) return false; e.aviso = "Este estéreo no tiene Spotify"; return true; }
     /** Sigue con lo ultimo, o con la estacion si lo que se pauso fue la radio. */
     private void seguir() {

@@ -1,10 +1,15 @@
 {
- "codigo": 65,
- "nombre": "4.5",
- "archivo": "AutoEstereo-4.5.apk",
- "sha256": "ed0cbf075226cf79d15b6a75f332b67eb9a0817b66ed2a3bb93c641989044f45",
- "cambios": "Spotify ya no se reabre si está abierto, y ahora se conecta con tu cuenta para buscar y tocar sin abrir su pantalla.",
+ "codigo": 66,
+ "nombre": "4.6",
+ "archivo": "AutoEstereo-4.6.apk",
+ "sha256": "3d507446454554c897786443a4871ce5bd7ca4c6ea51400e3308a731d2a38793",
+ "cambios": "La ventana de Spotify ya nunca se abre sola ni tapa Waze. Solo se abre si tocas su botón o lo pides.",
  "historia": [
+  {
+   "codigo": 66,
+   "nombre": "4.6",
+   "cambios": "La ventana de Spotify ya nunca se abre sola ni tapa Waze. Solo se abre si tocas su botón o lo pides."
+  },
   {
    "codigo": 65,
    "nombre": "4.5",

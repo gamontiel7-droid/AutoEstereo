@@ -1,5 +1,6 @@
 package com.axel.autoestereo;
 
+import com.axel.alexia.Comandos;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -402,7 +403,7 @@ public final class Enlazado extends Service {
         // "haz" trae un numero: cada orden se cumple una sola vez.
         final String z = j.optString("haz");
         long n = j.optLong("hazn", 0);
-        if (n != 0 && n != hazn) { hazn = n; if (!z.isEmpty()) h.post(new Runnable() { @Override public void run() { hacer(z); } }); }
+        if (n != 0 && n != hazn) { hazn = n; if (!z.isEmpty()) h.post(new Runnable() { @Override public void run() { deAlexia(z); } }); }
         final String d = j.optString("destino");
         if (d.isEmpty()) { abierto = ""; return; }
         if (d.equals(abierto) || Mapas.leer(d) == null) return;
@@ -438,6 +439,15 @@ public final class Enlazado extends Service {
     /** En cero no se va a oir aunque Spotify toque. */
     private boolean enCero() { try { return ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0; } catch (RuntimeException e) { return false; } }
     void animar(boolean si) { p(this).edit().putBoolean("animar", si).apply(); Orbe.animar = si; }
+    private long sinMenu = 0;
+    /** Cuando Alexia no ve al Spotify de aqui, manda abrirlo y luego el menu: eso tapaba Waze. Solo se abre si Axel lo pidio con su voz. */
+    static boolean loPidio(String texto, String que) { return Comandos.limpiar(texto).matches(".*\\b(?:abre|abreme|muestra|muestrame|ensename|ve al|regresa|vuelve|cierra|quita)\\b.*\\b(?:" + que + ")\\b.*"); }
+    private void deAlexia(String z) {
+        long t = android.os.SystemClock.elapsedRealtime();
+        if (z.equals("spotify") && !loPidio(texto, "spotify|spotifai|espotifai")) { sinMenu = t + 40000; solo.orden("despierta"); return; }
+        if (z.equals("menu") && t < sinMenu && !loPidio(texto, "menu|circulo|asistente|pantalla|mapa|mapas|waze|maps")) return;
+        hacer(z);
+    }
     void hacer(String z) {
         if (z.equals("destraba")) { destraba(); return; }
         if (z.startsWith("animar")) { animar(z.endsWith("1")); return; }

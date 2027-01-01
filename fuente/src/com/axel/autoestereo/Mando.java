@@ -28,7 +28,7 @@ final class Mando {
     private boolean negado; // Spotify no quiso la conexion directa
     // Lo que se sabe cuando va por teclas
     private boolean vivo = true, sabe, tocando; // mientras no haya prueba de que esta cerrado, se cree que esta abierto
-    private long abiertoEn = -1, tecleado = -99999, cambio = -99999, lugar, lugarEn, largo;
+    private long tecleado = -99999, cambio = -99999, lugar, lugarEn, largo;
     private String nombre = "";
     private final Handler h;
     private long pidio = 0;
@@ -71,15 +71,13 @@ final class Mando {
         if (i.hasExtra("playing")) { sabe = true; tocando = i.getBooleanExtra("playing", false); }
         if (i.hasExtra("playbackPosition")) { lugar = i.getIntExtra("playbackPosition", 0); lugarEn = cambio; } else if (t != null) { lugar = 0; lugarEn = cambio; }
     }
-    /** Se abrio su pantalla: en lo que arranca todavia no contesta. */
-    void abierto() { if (!vivo) abiertoEn = SystemClock.elapsedRealtime(); }
     /** No hace caso a las teclas: ha de estar cerrado. Sin internet no se puede saber. */
-    void dudar() { if (propio == null && Senal.estado != Senal.SIN) { nube.olvida(); vivo = false; abiertoEn = -1; } }
+    void dudar() { if (propio == null && Senal.estado != Senal.SIN) { nube.olvida(); vivo = false; } }
 
     private boolean ruido() { return ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).isMusicActive() && (c.solo == null || !c.solo.radio.suena()) && !c.traduciendo; }
     private boolean despierto() {
         long t = SystemClock.elapsedRealtime();
-        if (!vivo && (abiertoEn > 0 && t - abiertoEn > 12000 || t - tecleado < 20000 && ruido())) { vivo = true; abiertoEn = -1; }
+        if (!vivo && (nube.aqui && porNube() || t - tecleado < 20000 && ruido())) vivo = true;
         return vivo;
     }
     boolean listo() {
