@@ -8,14 +8,11 @@ Axel trabaja Alexia (teléfono) en un chat y Auto Estéreo (coche) en otro. No q
 
 ## Pendiente para Alexia
 
-### 1. Con el estéreo conectado, el teléfono escucha y el ESTÉREO contesta
-Lo pidió Axel el 31 dic 2026. Auto Estéreo 4.8 ya toca la voz que le manden. Falta que Alexia la mande: hoy `delTelefono` la dice siempre en el teléfono.
+### 1. Que el estéreo conteste SIEMPRE que esté conectado
+La 2.105 ya manda la voz al estéreo (gracias). Falta un detalle: `vozAlla` y `publicarVoz` preguntan `porWifi()`, y eso es falso si el ajuste de Sonido está en "solo por el teléfono", o en "automático" cuando el teléfono trae un Bluetooth conectado o lleva menos de 15 segundos. En esos casos sigue contestando el teléfono.
 En `fuente/src/com/axel/alexia/Voz.java`:
-1. `delTelefono`: `if (!vozAlla(t, f)) vozAqui(t, f);`
-2. En `vozAlla` y en `publicarVoz`: `!porWifi()` cambia a `!hayApp()`.
-3. En `decir`, tiempo de espera: `porWifi() ? 16000` cambia a `hayApp() ? 16000`.
-
-Si el estéreo no toma la voz, contesta el teléfono (ya lo hace `vozAlla`). Sobre la 2.104 compila; falta probarlo con voz.
+1. En `vozAlla` y en `publicarVoz`: `!porWifi()` cambia a `!hayApp()`.
+2. En `decir`, tiempo de espera: `porWifi() ? 16000` cambia a `hayApp() ? 16000`.
 
 ### 2. Dejar el buzón de regreso
 Crear `PARA-ESTEREO.md` en la raíz del repositorio de Alexia, con lo hecho y lo que se necesite del estéreo.
@@ -45,4 +42,4 @@ Van en `haz` con un `hazn` nuevo, dentro de `/estado` (`hazEnEstereo`). Cada una
 - Si hace falta una orden nueva, pedirla en `PARA-ESTEREO.md`.
 
 ## Hecho
-(nada todavía)
+- Alexia 2.105: `delTelefono` ya manda la voz al estéreo.
