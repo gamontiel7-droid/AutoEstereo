@@ -18,6 +18,10 @@ final class Cerebro {
         /** Lo enciende por dentro, sin pantalla. */
         void despertar();
         void abrir(String que, String valor);
+        /** Falso: Spotify no acepta control directo; se maneja por teclas y las busquedas necesitan su pantalla. */
+        boolean directo();
+        /** No hace caso: ha de estar cerrado. */
+        void dudar();
         /** Vuelve a lo que se estaba viendo antes de abrir Spotify. */
         void regresar();
         boolean llamada();
@@ -34,7 +38,7 @@ final class Cerebro {
     private String abiertaCon = "";
     private long callarHasta, desde, proximo, abierta = -ENTRE_ABRIR * 2, pausaEn = -99999, caida, otraDesde, revivio = -99999;
     private int veces, fallidas, seguidas;
-    private boolean pantalla, repause = true, revivida;
+    private boolean mandada, tocada, pantalla, repause = true, revivida;
     Cerebro(Mano m) { this.m = m; }
 
     boolean trabajando() { return que != null; }
@@ -46,7 +50,7 @@ final class Cerebro {
     void uri(String u) { pedir("uri", u); }
     private void pedir(String q, String v) {
         long t = m.ahora();
-        callarHasta = 0;
+        callarHasta = 0; mandada = false; tocada = false;
         quiere = true; que = q; valor = v; desde = t; proximo = t; veces = 0; caida = 0; otraDesde = 0; fallidas = 0; seguidas = 0; revivida = false;
         antes = m.suena() == 1 ? m.titulo() : "";
         m.despertar();
@@ -87,6 +91,8 @@ final class Cerebro {
         if (t < proximo) return;
         proximo = t + 1000;
         if (!m.listo()) {
+            // Por teclas, el play a veces lo despierta sin abrir su pantalla.
+            if (!tocada && !m.directo() && !que.equals(NADA)) { tocada = true; m.haz("play", ""); }
             if (t - desde < POR_DENTRO) return;
             if (t - abierta >= ENTRE_ABRIR) { abierta = t; desde = t; pantalla = true; abiertaCon = que + valor; m.di("Spotify estaba cerrado. Lo abro una vez y espero…"); m.abrir(que, valor); return; }
             if (t - desde > PACIENCIA) { quiere = false; listo("Spotify no respondió. Toca ▶ para intentar otra vez."); }
@@ -98,7 +104,7 @@ final class Cerebro {
             if (que.equals("play") && s == 1) { listo("Listo"); return; }
             // Se acaba de abrir ya con la cancion pedida: se le da tiempo antes de repetirsela.
             boolean ya = pantalla && abiertaCon.equals(que + valor);
-            if (!ya) m.haz(que, valor);
+            if (ya) mandada = true; else manda();
             veces = 1; proximo = t + (ya ? 5000 : 3000);
             return;
         }
@@ -106,9 +112,18 @@ final class Cerebro {
         if (s == 1 && (nueva || veces >= 3)) { listo("Listo"); return; }
         if (veces >= 8) { listo(s == 1 ? "Listo" : "Sigo intentando…"); return; } // sigue el vigilante, sin reabrir
         // Se insiste por el control. A veces ya tiene la cancion y solo le falta el play.
-        if (s != 1 && veces % 2 == 1) m.haz("play", ""); else m.haz(que, valor);
+        if (s != 1 && veces % 2 == 1) m.haz("play", ""); else if (s != 1 || m.directo()) manda();
         veces++;
+        if (veces == 6 && s != 1 && !m.directo()) m.dudar();
         proximo = t + 3500;
+    }
+
+    /** Por teclas no se puede buscar: se abre su pantalla con la busqueda, una sola vez por orden, y luego puro play. */
+    private void manda() {
+        if (m.directo() || que.equals("play")) { m.haz(que, valor); return; }
+        if (mandada) { m.haz("play", ""); return; }
+        mandada = true; pantalla = true; abiertaCon = que + valor;
+        m.abrir(que, valor);
     }
 
     private void vigilar(long t) {
@@ -139,6 +154,7 @@ final class Cerebro {
         m.haz("play", "");
         revivio = t;
         fallidas++;
+        if (fallidas == 4 && !m.directo()) m.dudar();
         proximo = t + Math.min(30000, 3000L * fallidas); // sin internet no se le insiste a cada rato
     }
 }

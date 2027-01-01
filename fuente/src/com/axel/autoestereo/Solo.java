@@ -34,7 +34,7 @@ final class Solo {
     Solo(Enlazado e, Handler h) {
         this.e = e; this.h = h; mando = new Mando(e, h); radio = new Radio(e, this, h); fiesta = new Fiesta(e, h, mando);
         IntentFilter f = new IntentFilter();
-        f.addAction("com.spotify.music.metadatachanged");
+        f.addAction("com.spotify.music.metadatachanged"); f.addAction("com.spotify.music.playbackstatechanged");
         e.registerReceiver(suena, f);
     }
     final Mando mando;
@@ -42,6 +42,7 @@ final class Solo {
     void cerrar() { fiesta.fin(); radio.apagar(); callar(); mando.cerrar(); try { e.unregisterReceiver(suena); } catch (RuntimeException x) { /* no estaba */ } }
 
     private final BroadcastReceiver suena = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) {
+        mando.oyo(i);
         String p = i.getStringExtra("track"), a = i.getStringExtra("artist");
         if ((e.fase == Enlazado.SOLO || e.porWifi) && p != null && radio.fuente == Radio.NADA) e.cancion = p + (a == null || a.isEmpty() ? "" : ", " + a);
     } };
@@ -105,13 +106,15 @@ final class Solo {
         @Override public boolean haz(String q, String v) { return mando.haz(q, v); }
         @Override public void despertar() { mando.despertar(); }
         @Override public void abrir(String q, String v) {
-            apuntar();
+            apuntar(); mando.abierto();
             try {
                 if (q.equals("buscar")) { e.lanzar(new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(Mapas.SPOTIFY).putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra("query", v).putExtra(android.app.SearchManager.QUERY, v)); return; }
                 if (q.equals("uri")) { e.lanzar(new Intent(Intent.ACTION_VIEW, Uri.parse(v)).setPackage(Mapas.SPOTIFY)); return; }
             } catch (RuntimeException x) { /* se abre normal */ }
             e.abrir(Mapas.SPOTIFY, "Spotify");
         }
+        @Override public boolean directo() { return mando.directo(); }
+        @Override public void dudar() { mando.dudar(); }
         @Override public void regresar() { regresa(); }
         @Override public boolean llamada() { int m = ((AudioManager) e.getSystemService(Context.AUDIO_SERVICE)).getMode(); return e.llamada > 0 || m == AudioManager.MODE_RINGTONE || m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION || e.traduciendo || e.sonido != null && e.sonido.ocupado(); }
         @Override public boolean otra() { return mando.suena() != 1 && activa(); }

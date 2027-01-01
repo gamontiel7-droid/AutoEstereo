@@ -1,10 +1,15 @@
 {
- "codigo": 63,
- "nombre": "4.3",
- "archivo": "AutoEstereo-4.3.apk",
- "sha256": "91598ed1cd743762b7f96284f792b6e0a57fbfb11dcddb122f12dc27df78e951",
- "cambios": "Modo DJ, botón Música con géneros, traductor propio cuando no está Alexia (inglés, chino, francés y más) con frases sin internet, y foco verde, rojo o negro.",
+ "codigo": 64,
+ "nombre": "4.4",
+ "archivo": "AutoEstereo-4.4.apk",
+ "sha256": "22a6a4ed054ca7abf83b64a9ee5e39de820dcfb8aba44b711728a56ddecb8bec",
+ "cambios": "Ya no pide leer notificaciones, para que Google no la bloquee. Spotify se maneja de otra forma, sin ese permiso.",
  "historia": [
+  {
+   "codigo": 64,
+   "nombre": "4.4",
+   "cambios": "Ya no pide leer notificaciones, para que Google no la bloquee. Spotify se maneja de otra forma, sin ese permiso."
+  },
   {
    "codigo": 63,
    "nombre": "4.3",

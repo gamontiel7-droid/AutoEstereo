@@ -151,7 +151,7 @@ public final class Principal extends Activity {
         if (e != null) e.tamano(raiz.getWidth());
         String v = e == null ? "buscando" : e.fase == Enlazado.LISTO || e.fase == Enlazado.SOLO ? "listo" : e.fase == Enlazado.ELEGIR ? "elegir" + e.telefonos : e.fase == Enlazado.PERMISO ? "permiso" + e.numero : "buscando";
         if (v.equals("listo") && raiz.getWidth() == 0) { h.postDelayed(this, 50); return; }
-        if (v.equals("listo")) v += raiz.getWidth() + "x" + raiz.getHeight() + Enlazado.puede(Principal.this) + Mando.permitido(Principal.this) + e.nombre + (e.fase == Enlazado.SOLO);
+        if (v.equals("listo")) v += raiz.getWidth() + "x" + raiz.getHeight() + Enlazado.puede(Principal.this) + e.nombre + (e.fase == Enlazado.SOLO);
         if (v.startsWith("listo") && angosta()) v = "corta" + tapado() + v.substring(5);
         if (e != null && e.auxilio > 0 && e.fase == Enlazado.LISTO) panel = "codigo";
         if (e != null && e.fase == Enlazado.LISTO && e.auxilio == 0 && (!e.liga.isEmpty() || !e.pide.isEmpty())) { String z = e.pide.isEmpty() ? e.liga : "?" + e.pide; if (!z.equals(ligaQuitada)) { if (!panel.startsWith("ubica")) panelAntes = panel; panel = "ubica" + z; } }
@@ -380,12 +380,6 @@ public final class Principal extends Activity {
         if (!Enlazado.puede(this)) {
             Button per = boton("⚠ Falta permiso: tócame (para Waze y la reversa)", 0xFFFFB703, OSCURO, 0, new Runnable() { @Override public void run() {
                 try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (RuntimeException x) { e.aviso = "Este estéreo no tiene esa opción"; }
-            } });
-            px(per, 17 * u); per.setMaxLines(2); en(f, per, 10 * u, H - 128 * u, 270 * u, 56 * u);
-        } else if (!Mando.permitido(this)) {
-            Button per = boton("Permitir que Alexia maneje Spotify", 0xFFFFB703, OSCURO, 0, new Runnable() { @Override public void run() {
-                android.widget.Toast.makeText(Principal.this, "Activa “Auto Estéreo” y regresa. No leo tus notificaciones.", android.widget.Toast.LENGTH_LONG).show();
-                try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); } catch (RuntimeException x) { e.aviso = "Este estéreo no tiene esa opción"; }
             } });
             px(per, 17 * u); per.setMaxLines(2); en(f, per, 10 * u, H - 128 * u, 270 * u, 56 * u);
         }
