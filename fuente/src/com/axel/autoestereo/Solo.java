@@ -32,13 +32,14 @@ final class Solo {
     private int turno = 0;
 
     Solo(Enlazado e, Handler h) {
-        this.e = e; this.h = h; mando = new Mando(e, h); radio = new Radio(e, this, h);
+        this.e = e; this.h = h; mando = new Mando(e, h); radio = new Radio(e, this, h); fiesta = new Fiesta(e, h, mando);
         IntentFilter f = new IntentFilter();
         f.addAction("com.spotify.music.metadatachanged");
         e.registerReceiver(suena, f);
     }
     final Mando mando;
-    void cerrar() { radio.apagar(); callar(); mando.cerrar(); try { e.unregisterReceiver(suena); } catch (RuntimeException x) { /* no estaba */ } }
+    final Fiesta fiesta;
+    void cerrar() { fiesta.fin(); radio.apagar(); callar(); mando.cerrar(); try { e.unregisterReceiver(suena); } catch (RuntimeException x) { /* no estaba */ } }
 
     private final BroadcastReceiver suena = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) {
         String p = i.getStringExtra("track"), a = i.getStringExtra("artist");
@@ -78,6 +79,7 @@ final class Solo {
         else if (o.equals("abre")) { if (!falta()) cerebro.abre(); } // si ya contesta, no se vuelve a abrir
         else if (o.equals("regresa")) { if (!cerebro.trabajando()) regresa(); } // si apenas va abriendo, regresa sola al terminar
         else if (o.equals("seguir") || o.equals("musica")) seguir();
+        else if (o.equals("fiesta")) fiesta.poner(!Enlazado.p(e).getBoolean("fiesta", false));
         else if (o.equals("descargadas")) sinRed();
         else if (o.startsWith("sinred:")) { String u = o.substring(7); if (u.startsWith("spotify:")) Enlazado.p(e).edit().putString("sin_red", u).apply(); sinRed(); }
         else if (o.startsWith("poner:")) poner(o.substring(6));
@@ -121,7 +123,23 @@ final class Solo {
     /** Confirma en pantalla y se quita solo. */
     void avisar(String a) { h.removeCallbacks(limpia); dicho = a; e.aviso = a; if (!a.isEmpty() && !cerebro.trabajando()) h.postDelayed(limpia, a.length() < 12 ? 3000 : 9000); }
     private long proximo = 0;
-    void tic() { long t = SystemClock.elapsedRealtime(); if (t < proximo) return; proximo = t + 950; radio.tic(); cerebro.tic(); }
+    void tic() { long t = SystemClock.elapsedRealtime(); if (t < proximo) return; proximo = t + 950; radio.tic(); cerebro.tic(); fiesta.tic(); mantener(t); }
+    private long calentar = SystemClock.elapsedRealtime() + 25000, sinRedDesde = 0;
+    private boolean calentada, cambiada;
+    /** Spotify siempre listo de fondo, y lo descargado si se va el internet. */
+    private void mantener(long t) {
+        if (t > calentar && !cerebro.trabajando()) {
+            calentar = t + 60000;
+            if (!mando.listo()) {
+                mando.despertar();
+                // Al prender el estereo se abre una sola vez, para que ya este listo cuando se pida. Nunca encima del mapa.
+                if (!calentada && instalado() && Principal.visible && e.llamada == 0 && !activa()) { calentada = true; cerebro.abre(); }
+            } else calentada = true;
+        }
+        if (Senal.estado != Senal.SIN) { sinRedDesde = 0; cambiada = false; return; }
+        if (sinRedDesde == 0) sinRedDesde = t;
+        if (!cambiada && t - sinRedDesde > 15000 && cerebro.quiere && !cerebro.trabajando() && mando.suena() == 0 && !e.sonido.ocupado() && e.llamada == 0) { cambiada = true; sinRed(); }
+    }
     /** Lo que se le cuenta a Alexia. Mientras se esta logrando cuenta como que suena, para que no se lleve la musica al telefono. */
     boolean aCargo() { return activa() || cerebro.aCargo() || radio.fuente != Radio.NADA; }
 
@@ -210,6 +228,8 @@ final class Solo {
     }
 
     void hacer(String dicho) {
+        int f = Fiesta.pide(dicho);
+        if (f >= 0) { fiesta.poner(f == 1); if (f == 1) poner("éxitos de fiesta para bailar"); return; }
         Comandos.Orden o = Comandos.entender(dicho);
         String t = o.tipo, v = o.valor;
         if (t.equals(Comandos.PONER) || t.equals(Comandos.REMIX) || t.equals(Comandos.DJ_SI)) { if (v.isEmpty()) seguir(); else poner(t.equals(Comandos.PONER) ? v : v + " mix"); }

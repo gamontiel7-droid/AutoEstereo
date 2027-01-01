@@ -44,6 +44,11 @@ public class PruebaCerebro {
         for (String[] x : w) ve("voz: " + x[0], Objects.equals(Emisoras.voz(x[0]), x[1]), Emisoras.voz(x[0]));
         s = listo(true); m = new Cerebro(s); corre(m, s, 3); for (int i = 0; i < 6; i++) { s.ll = true; s.est = 0; corre(m, s, 4); s.ll = false; corre(m, s, 7); } ve("platicar seguido con Alexia no deja la musica muerta", s.est == 1 && m.quiere, "");
         ve("conexion: atorada 2 min se revive", Enlazado.atorada(false, Enlazado.LISTO, true, 121000) && !Enlazado.atorada(false, Enlazado.LISTO, true, 60000), ""); ve("conexion: eligiendo telefono no se le quita la pantalla", !Enlazado.atorada(false, Enlazado.ELEGIR, true, 999999) && Enlazado.atorada(false, Enlazado.ELEGIR, false, 61000), ""); ve("conexion: si eligio usarlo solo, se respeta", !Enlazado.atorada(true, Enlazado.SOLO, false, 999999), "");
+        List<Object[]> v = new ArrayList<>(); v.add(new Object[]{"Cafe", -60}); v.add(new Object[]{"Plaza", -50}); v.add(new Object[]{"Lejos", -85}); v.add(new Object[]{"", -30}); Map<String, Long> ma = new HashMap<>();
+        ve("wifi: la mas potente", Antena.mejor(v, ma, 0).equals("Plaza"), Antena.mejor(v, ma, 0)); ma.put("Plaza", 100L); ve("wifi: la que fallo se salta", Antena.mejor(v, ma, 50).equals("Cafe") && Antena.mejor(v, ma, 200).equals("Plaza"), ""); ma.put("Cafe", 100L); ve("wifi: muy debil no", Antena.mejor(v, ma, 50).isEmpty(), "");
+        ve("wifi: solo abiertas", Antena.abierta("[ESS]") && !Antena.abierta("[WPA2-PSK-CCMP][RSN-PSK-CCMP][ESS]") && !Antena.abierta("[WEP][ESS]"), "");
+        ve("fiesta: mezcla al final", Fiesta.toca(192000, 200000) && !Fiesta.toca(150000, 200000) && !Fiesta.toca(199500, 200000) && !Fiesta.toca(40000, 45000) && !Fiesta.toca(0, 0), ""); ve("fiesta: baja y sube", Fiesta.curva(0) == 1 && Fiesta.curva(2499) < .21f && Fiesta.curva(5000) == 1, "");
+        ve("fiesta: voz", Fiesta.pide("pon música en modo fiesta") == 1 && Fiesta.pide("mezcla como un DJ") == 1 && Fiesta.pide("quita el modo fiesta") == 0 && Fiesta.pide("pon cumbias") == -1, ""); ve("foco: verde y negro", Senal.foco(Senal.BUENA) == Senal.VERDE && Senal.foco(Senal.LENTA) == Senal.VERDE && Senal.foco(Senal.SIN) == Senal.NEGRO, "");
         System.out.println(mal == 0 ? "MUSICA: TODO BIEN" : "MUSICA: HAY " + mal + " FALLAS"); System.exit(mal);
     }
 }

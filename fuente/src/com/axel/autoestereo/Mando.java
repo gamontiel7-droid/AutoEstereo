@@ -76,6 +76,18 @@ final class Mando {
         return s == null ? -1 : cargando(s.getState()) ? 1 : 0;
     }
     private static boolean cargando(int e) { return e == PlaybackState.STATE_PLAYING || e == PlaybackState.STATE_BUFFERING || e == PlaybackState.STATE_CONNECTING || e == PlaybackState.STATE_SKIPPING_TO_NEXT || e == PlaybackState.STATE_SKIPPING_TO_PREVIOUS; }
+    /** Cuanto lleva la cancion y cuanto dura, en milisegundos. 0: no se sabe. */
+    long va() {
+        try {
+            MediaController x = control();
+            PlaybackState s = x == null ? null : x.getPlaybackState();
+            if (s == null || s.getPosition() < 0) return 0;
+            return s.getPosition() + (s.getState() == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0 ? (long) ((android.os.SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed()) : 0);
+        } catch (RuntimeException e) { return 0; }
+    }
+    long dura() {
+        try { MediaController x = control(); android.media.MediaMetadata d = x == null ? null : x.getMetadata(); return d == null ? 0 : d.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION); } catch (RuntimeException e) { return 0; }
+    }
     /** play, pausa, siguiente, anterior, buscar o uri. Falso: no hay control. */
     boolean haz(String que, String valor) {
         MediaController x = control();

@@ -132,12 +132,19 @@ final class Mitad {
         Enlazado k = Enlazado.actual;
         return k == null || !((ActivityManager) k.getSystemService(android.content.Context.ACTIVITY_SERVICE)).isLowRamDevice();
     }
+    /** La que Android ve de verdad; la pantalla de fabrica de estos estereos a veces dice otra. */
+    private static String memoria(android.content.Context c) {
+        if (c == null) return "?";
+        ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+        ((ActivityManager) c.getSystemService(android.content.Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
+        return String.format(java.util.Locale.US, "%.1f GB, libre %.1f", m.totalMem / 1073741824f, m.availMem / 1073741824f);
+    }
     static String diagnostico() {
         Enlazado k = Enlazado.actual;
         String s = Build.VERSION.SDK_INT < 24 || !permitido() ? "apagadas de fábrica" : k != null && Enlazado.p(k).getInt("no_divide", 0) == Actualizador.actual(k) ? "permitidas, pero no se logró" : "permitidas";
         String bt;
         try { android.bluetooth.BluetoothAdapter a = android.bluetooth.BluetoothAdapter.getDefaultAdapter(); bt = a == null ? "no lo deja usar" : a.isEnabled() ? "prendido" : "apagado"; } catch (RuntimeException x) { bt = "no lo deja usar"; }
-        return "Dos ventanas: " + s + " · Red privada: " + (k == null || !Entrar.sirve(k) ? "no la trae" : !Entrar.permiso(k) ? "falta permiso" : "sí") + " · Spotify: " + (k == null || !Mando.permitido(k) ? "falta permiso" : "listo") + " · Bluetooth: " + bt + " · Android " + Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + ")";
+        return "Dos ventanas: " + s + " · Red privada: " + (k == null || !Entrar.sirve(k) ? "no la trae" : !Entrar.permiso(k) ? "falta permiso" : "sí") + " · Spotify: " + (k == null || !Mando.permitido(k) ? "falta permiso" : "listo") + " · Bluetooth: " + bt + " · Android " + Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + ") · Memoria " + memoria(k) + " · Radio: " + (k == null || Radio.interna(k) == null ? "por internet" : Radio.interna(k).split("/")[0]);
     }
     void otroLado() {
         Enlazado.p(e).edit().putBoolean("izquierda", !izquierda()).apply();

@@ -48,7 +48,7 @@ public final class Enlazado extends Service {
     volatile int modo = 0, llamada = 0, mensajes = 0, auxilio = 0;
     private volatile String publica = "";
     volatile boolean buscando;
-    private Solo solo;
+    Solo solo;
     Sonido sonido;
     volatile boolean porWifi;
     private volatile boolean telWifi; // el telefono ya sabe mandar el sonido por WiFi
@@ -297,11 +297,13 @@ public final class Enlazado extends Service {
             late();
             try {
                 if (llave.isEmpty()) { if (!pedirPermiso(mia, t)) return; }
+                long ini = android.os.SystemClock.elapsedRealtime();
                 Red.Resultado r = Red.pedir("GET", direccion, "/estado?app=2" + cuento(), llave);
                 if (mia != vuelta) return;
                 if (r.codigo == 401) { if (++rechazos >= 2) { llave = ""; p(this).edit().remove("llave_" + t.id).apply(); } continue; }
                 if (r.codigo != 200) throw new java.io.IOException("codigo");
                 rechazos = 0; cortes = 0; sinSenal = false;
+                if (android.os.SystemClock.elapsedRealtime() - ini > 1500) inestable(12000);
                 if (fase == SOLO) { cancion = ""; aviso = ""; }
                 fase = LISTO; vacias = 0;
                 final boolean bt = Diente.es(direccion);
@@ -328,7 +330,7 @@ public final class Enlazado extends Service {
                 Thread.sleep(bt ? modo != 0 ? 700 : 2000 : porWifi && modo > 1 ? 250 : oyendo || modo != 0 || auxilio > 0 ? 500 : 1000);
             } catch (InterruptedException e) { return; }
             catch (Exception e) {
-                sinSenal = true;
+                sinSenal = true; inestable(20000);
                 if (cortes >= 1 && !Diente.es(direccion)) { // no espera a perderlo todo: prueba la otra linea
                     Red.Telefono b = direccion.equals(Entrar.CASA) ? null : otraLinea(t.id);
                     if (mia != vuelta) return;
@@ -380,7 +382,7 @@ public final class Enlazado extends Service {
         oyendo = j.optBoolean("oyendo"); dj = j.optBoolean("dj"); remix = j.optBoolean("remix");
         modo = j.optInt("modo", oyendo ? 1 : 0);
         oido(texto, modo);
-        telWifi = j.optInt("wifi") == 1;
+        telWifi = j.optInt("wifi") == 1; enUso = j.optBoolean("activa", true);
         porWifi = j.optBoolean("porwifi");
         final long vz = j.optLong("voz");
         final int mo = modo; final boolean pl = j.optBoolean("platica") || j.optBoolean("bajito"), pw = porWifi;
@@ -418,7 +420,7 @@ public final class Enlazado extends Service {
         oidoAntes = t;
         if (!t.startsWith("Dijiste: ")) return;
         final String d = t.substring(9);
-        h.post(new Runnable() { @Override public void run() { if (actual != null) solo.radio.oye(d); } });
+        h.post(new Runnable() { @Override public void run() { if (actual == null) return; int f = Fiesta.pide(d); if (f >= 0) solo.fiesta.poner(f == 1); solo.radio.oye(d); } });
     }
     /** Solo estas cosas puede pedir el telefono. */
     /** Suelta lo que tenga callado al estereo y le sube si estaba en cero o casi. */
@@ -493,6 +495,14 @@ public final class Enlazado extends Service {
     void soloMapa() { bolaQuitada = false; mitad.cerrarTodo(); }
     String nombreUltima() { return ultima.equals(Mapas.MAPS) ? "Maps" : ultima.equals(Mapas.SPOTIFY) ? "Spotify" : "Waze"; }
     /** El telefono y el estereo se estan hablando. */
+    private volatile long malaHasta = 0;
+    private volatile boolean enUso = true;
+    private void inestable(long ms) { malaHasta = android.os.SystemClock.elapsedRealtime() + ms; }
+    /** El recuadro del telefono. 0 sin telefono, 1 inestable (amarillo), 2 estable. */
+    int conexion() { return fase != LISTO ? 0 : sinSenal || android.os.SystemClock.elapsedRealtime() < malaHasta ? 1 : 2; }
+    String diceTelefono() { int k = conexion(); return k == 0 ? "Sin teléfono\nToca para elegir" : nombre + "\n" + (sinSenal ? "Reconectando…" : k == 1 ? "Conexión inestable" : enUso ? "Conectado, en uso" : "Conectado, en pausa"); }
+    /** Se puede cambiar de WiFi sin perder al telefono. */
+    boolean libreDeRed() { return fase == SOLO || fase == LISTO && (direccion.equals(Entrar.CASA) || Diente.es(direccion)); }
     boolean enlazado() { return fase == LISTO && !sinSenal; }
     volatile boolean pin; // el telefono pide PIN para ver las llamadas
 
@@ -601,10 +611,14 @@ public final class Enlazado extends Service {
         });
         try { w.addView(o, l); bolita = o; } catch (RuntimeException e) { /* sin permiso */ }
     }
+    private Antena antena;
     private final Runnable cuidar = new Runnable() { @Override public void run() {
         if (android.os.SystemClock.elapsedRealtime() > otraBusqueda) { otraBusqueda = android.os.SystemClock.elapsedRealtime() + (Actualizador.nueva == 0 ? 60000 : 30 * 60000L); Actualizador.buscar(Enlazado.this, false); }
         if (solo != null) try { solo.tic(); } catch (RuntimeException e) { /* un tropiezo no detiene al vigilante */ }
         revivir();
+        Senal.medir(Solo.hayRed(Enlazado.this), android.os.SystemClock.elapsedRealtime());
+        if (antena == null) antena = new Antena(Enlazado.this);
+        try { antena.tic(); } catch (RuntimeException e) { /* este estereo no deja mover su WiFi */ }
         if (Principal.visible && !Mitad.dividida()) Actualizador.ofrecer(Principal.esta != null ? Principal.esta : Enlazado.this);
         if (Principal.visible) bolaQuitada = false;
         if (fase != LISTO && sonido != null) sonido.soltar(); else if (sinSenal && sonido != null) sonido.soltarFoco();

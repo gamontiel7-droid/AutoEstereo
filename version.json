@@ -1,10 +1,15 @@
 {
- "codigo": 61,
- "nombre": "4.1",
- "archivo": "AutoEstereo-4.1.apk",
- "sha256": "f1a98792a8a961448e729a7f1bd4c3aa63be2a19f0c80e57de99f7a89639d1db",
- "cambios": "Todas las funciones de Alexia Estéreo, ahora como Auto Estéreo. La música ya no se va al teléfono, Spotify no se reabre a cada rato, un vigilante la mantiene sonando, otro reconecta con el teléfono, y la radio funciona aunque el estéreo no traiga.",
+ "codigo": 62,
+ "nombre": "4.2",
+ "archivo": "AutoEstereo-4.2.apk",
+ "sha256": "3301fe97b2d6bd8343f7be69dcca16ccb3d35a5dc8374a78c0ff924ccdc075c1",
+ "cambios": "Spotify se queda listo desde que prendes el estéreo, modo fiesta, WiFi gratis automático, foco de internet verde o negro, recuadro del teléfono y botón de voz del volante.",
  "historia": [
+  {
+   "codigo": 62,
+   "nombre": "4.2",
+   "cambios": "Spotify se queda listo desde que prendes el estéreo, modo fiesta, WiFi gratis automático, foco de internet verde o negro, recuadro del teléfono y botón de voz del volante."
+  },
   {
    "codigo": 61,
    "nombre": "4.1",

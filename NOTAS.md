@@ -9,3 +9,6 @@
 - `Linea.apk` es el complemento opcional que recuerda el tamaño de la pantalla dividida. Para rearmarlo: `LINEA=1 fuente/armar.sh`.
 - Conexión: `Enlazado.revivir()` la reinicia por dentro si lleva 2 minutos sin dar señales (1 minuto si se quedó esperando elegir teléfono y nadie ve la pantalla).
 - Reglas del Prompt Maestro Alexia que aplican aquí: Java 8 sin lambdas, botones grandes, todo gratis, no tocar Uber ni inDrive, correr las pruebas antes de publicar y decirle a Axel el peso de la app cada vez.
+- 4.2: `Antena.java` (se pasa a la red abierta mas potente si no hay internet; nunca redes con contraseña ni registros; no suelta al telefono), `Fiesta.java` (mezcla entre canciones; tambien con la "mezcla" de Alexia), `Hablar.java` (boton de voz del volante), foco verde/negro = internet, recuadro del telefono = amarillo si es inestable, Spotify se deja listo al prender. targetSdk 28 a proposito: con 29 Android no deja elegir la red.
+- Estereo de Axel: modelo B9212B, procesador 8239, Android 10, pantalla 1024x600. CAN BUS "desconectado" (Sagitar/Passat) el 31 dic 2026: es cosa de la caja CAN o su perfil, no de la app.
+- Traductor sin internet: va en el telefono (chat de Alexia), no aqui. El estereo solo muestra.

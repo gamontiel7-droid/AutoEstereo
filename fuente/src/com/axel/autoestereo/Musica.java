@@ -44,7 +44,7 @@ final class Musica {
         b.setBackground(p.fondo(0xFF19B6D9)); b.setTextColor(0xFF06121F);
         poner(f, b, w - 120, 70, 110, 60, u);
         // Accesos rápidos primero: éxitos, lo nuevo y aleatorio (solo canciones sonadas, se actualiza con lo más nuevo). Luego seguir/descargadas y los géneros.
-        final String[][] extra = {{"🔥 Éxitos", "poner:éxitos de hoy"}, {"🆕 Lo nuevo", "poner:lo más nuevo actual"}, {"🔀 Aleatorio", "poner:éxitos variados actuales"}, {"Seguir lo último", "seguir"}, {"Mis descargadas", "descargadas"}};
+        final String[][] extra = {{"🔥 Éxitos", "poner:éxitos de hoy"}, {"🆕 Lo nuevo", "poner:lo más nuevo actual"}, {"🔀 Aleatorio", "poner:éxitos variados actuales"}, {"Seguir lo último", "seguir"}, {"Mis descargadas", "descargadas"}, {Enlazado.p(p).getBoolean("fiesta", false) ? "🎉 Fiesta: SÍ" : "🎉 Modo fiesta", "fiesta"}};
         int total = extra.length + GENEROS.length;
         int col = alta ? 2 : 4, fil = (total + col - 1) / col;
         float g = 10, an = (w - g * (col + 1)) / col, al = (a - 140 - g * fil) / fil;
@@ -64,7 +64,7 @@ final class Musica {
         Principal.panel = "";
         e.aviso = "";
         // "poner:" va por orden() para que, conectado, lo reproduzca el teléfono (y suene donde elegiste); solo lo manda al Spotify del estéreo. "seguir"/"descargadas" son del estéreo.
-        if (orden != null) { if (orden.startsWith("poner:")) e.orden(orden); else e.aqui(orden); }
+        if (orden != null) { if (orden.startsWith("poner:")) e.orden(orden); else { boolean f = orden.equals("fiesta") && !Enlazado.p(p).getBoolean("fiesta", false); e.aqui(orden); if (f) e.orden("poner:éxitos de fiesta para bailar"); } }
     }
     void vuelta() {
         Senal.medir(Solo.hayRed(p), android.os.SystemClock.elapsedRealtime());

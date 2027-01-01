@@ -143,6 +143,8 @@ public final class Principal extends Activity {
                 .setPositiveButton("Quitar la vieja", new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d, int k) { dijeVieja = false; try { startActivity(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:com.axel." + "alexia.estereo"))); } catch (RuntimeException x) { /* se quita a mano en Ajustes */ } } })
                 .setNegativeButton("Luego", null).show();
     }
+    private Button tel;
+    private int telAntes = -1;
     private final Runnable refresco = new Runnable() { @Override public void run() {
         luz(); barraDeArriba();
         Enlazado e = Enlazado.actual;
@@ -185,7 +187,8 @@ public final class Principal extends Activity {
             if (djAntes != (e.dj ? 1 : 0)) { djAntes = e.dj ? 1 : 0; dj.setBackground(fondo(e.dj ? 0xFF6C3BD1 : VIDRIO)); }
             if (punto != null) {
                 Senal.medir(Solo.hayRed(Principal.this), android.os.SystemClock.elapsedRealtime());
-                int fo = Senal.foco(e.enlazado(), Senal.estado); if (fo != puntoAntes) { puntoAntes = fo; ((GradientDrawable) punto.getBackground()).setColor(fo); punto.setContentDescription(Senal.dice(e.enlazado(), Senal.estado)); }
+                int ct = e.conexion(); poner(tel, e.diceTelefono()); if (ct != telAntes) { telAntes = ct; tel.setBackground(fondo(ct == 1 ? 0xFFFFC21A : ct == 2 ? VIDRIO : 0xE02A2E38)); tel.setTextColor(ct == 1 ? OSCURO : 0xFFDBE9FF); }
+                int fo = Senal.foco(Senal.estado); if (fo != puntoAntes) { puntoAntes = fo; ((GradientDrawable) punto.getBackground()).setColor(fo); punto.setContentDescription(Senal.dice(Senal.estado)); }
             }
             if (!pendiente.isEmpty()) { String d = pendiente; pendiente = ""; e.aviso = ""; e.navegar(d); }
         }
@@ -305,6 +308,13 @@ public final class Principal extends Activity {
             lz[0].setText(LUZ[k]);
         } });
         b.addView(lz[0], fila());
+        final Button[] wg = {null};
+        wg[0] = boton(Antena.activa(this) ? "WiFi gratis solo: SÍ" : "WiFi gratis solo: NO", NORMAL, TEXTO, 20, new Runnable() { @Override public void run() {
+            boolean si = !Antena.activa(Principal.this);
+            Enlazado.p(Principal.this).edit().putBoolean("wifi_auto", si).apply();
+            wg[0].setText(si ? "WiFi gratis solo: SÍ" : "WiFi gratis solo: NO");
+        } });
+        b.addView(wg[0], fila());
         final boolean li = e.lineaLista();
         b.addView(boton(li ? "✔ Recuerda el tamaño" : "Recordar tamaño dividido", NORMAL, TEXTO, 18, new Runnable() { @Override public void run() {
             if (e.lineaLista()) { e.aviso = "Listo: usa el último tamaño que dejes"; return; }
@@ -347,19 +357,19 @@ public final class Principal extends Activity {
         } });
         en(f, orbe, 0, 0, W, H);
         // Arriba a la izquierda: el telefono conectado. Tocarlo es cambiar de telefono.
-        Button tel = boton(e.nombre.isEmpty() ? "Elegir teléfono" : e.nombre, VIDRIO, 0xFFDBE9FF, 0, new Runnable() { @Override public void run() { e.menuTelefonos(); } });
-        px(tel, 20 * u); tel.setSingleLine(true); tel.setEllipsize(TextUtils.TruncateAt.END); tel.setPadding(Math.round(12 * u), 0, Math.round(12 * u), 0); en(f, tel, 10 * u, 8 * u, 168 * u, 48 * u);
+        tel = boton(e.diceTelefono(), VIDRIO, 0xFFDBE9FF, 0, new Runnable() { @Override public void run() { e.menuTelefonos(); } });
+        telAntes = -1; px(tel, 15 * u); tel.setMaxLines(2); tel.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT); tel.setEllipsize(TextUtils.TruncateAt.END); tel.setPadding(Math.round(12 * u), 0, Math.round(12 * u), 0); en(f, tel, 10 * u, 8 * u, 168 * u, 48 * u);
         // Junto al telefono: sol es de dia, luna es de noche. Se queda como lo dejes.
         cielo = new Simbolo(this, Simbolo.SOL); cielo.setBackground(fondo(VIDRIO)); cieloAntes = -1;
         cielo.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Enlazado.p(Principal.this).edit().putInt("luz", nocheAntes == 1 ? 1 : 2).apply(); h.removeCallbacks(refresco); h.post(refresco); } });
         en(f, cielo, 184 * u, 8 * u, 58 * u, 48 * u);
-        // Señal de internet: verde buena, amarillo lenta, rojo sin internet.
+        // Internet: verde hay, negro no hay.
         punto = new View(this);
         GradientDrawable pg = new GradientDrawable();
         pg.setShape(GradientDrawable.OVAL); pg.setColor(Senal.color(Senal.estado)); pg.setStroke(Math.max(1, Math.round(2 * u)), 0x66FFFFFF);
         punto.setBackground(pg);
         puntoAntes = 0;
-        punto.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { e.aviso = Senal.dice(e.enlazado(), Senal.estado); } });
+        punto.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { e.aviso = Senal.dice(Senal.estado); } });
         en(f, punto, 246 * u, 20 * u, 24 * u, 24 * u);
         arriba = texto("", 0, TEXTO); arriba.setTypeface(Typeface.DEFAULT_BOLD); arriba.setMaxLines(4); arriba.setEllipsize(TextUtils.TruncateAt.END); arriba.setShadowLayer(6 * u, 0, u, 0xFF000000); px(arriba, 25 * u);
         en(f, arriba, 8 * u, 62 * u, 285 * u, 122 * u);

@@ -82,9 +82,13 @@ final class Corta {
         }
         // El foco sale igual dividida o encima del mapa.
         punto = new View(c);
-        GradientDrawable pg = new GradientDrawable(); pg.setShape(GradientDrawable.OVAL); pg.setColor(Senal.foco(e.enlazado(), Senal.estado)); pg.setStroke(Math.max(1, Math.round(2 * u)), 0x66FFFFFF); punto.setBackground(pg);
-        punto.setOnClickListener(toque(new Runnable() { @Override public void run() { e.aviso = Senal.dice(e.enlazado(), Senal.estado); } }));
+        GradientDrawable pg = new GradientDrawable(); pg.setShape(GradientDrawable.OVAL); pg.setColor(Senal.foco(Senal.estado)); pg.setStroke(Math.max(1, Math.round(2 * u)), 0x66FFFFFF); punto.setBackground(pg);
+        punto.setOnClickListener(toque(new Runnable() { @Override public void run() { e.aviso = Senal.dice(Senal.estado); } }));
         en(f, punto, W - 34 * u, 68 * u, 22 * u, 22 * u);
+        if (lado == null) { // arriba a la izquierda: con que telefono esta
+            tel = new TextView(c); tel.setMaxLines(2); tel.setEllipsize(TextUtils.TruncateAt.END); tel.setGravity(Gravity.CENTER_VERTICAL); tel.setPadding(Math.round(7 * u), 0, Math.round(4 * u), 0); tel.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * u);
+            en(f, tel, 10 * u, 62 * u, 112 * u, 40 * u);
+        }
         letrero = new TextView(c);
         letrero.setTextColor(TEXTO); letrero.setTextSize(TypedValue.COMPLEX_UNIT_PX, 19 * u); letrero.setGravity(Gravity.CENTER); letrero.setMaxLines(2); letrero.setEllipsize(TextUtils.TruncateAt.END); letrero.setShadowLayer(6 * u, 0, u, 0xFF000000);
         en(f, letrero, 10 * u, H - 122 * u, W - 20 * u, 54 * u);
@@ -105,6 +109,8 @@ final class Corta {
         en(f, prod, 10 * u + 3 * (a + 10 * u), H - 62 * u, a, 54 * u);
         if (numeros) { f.addView(hora); f.addView(km); } // hasta arriba, para poder agarrarlos donde esten
     }
+    private TextView tel;
+    private int telAntes = -1;
     private FrameLayout cajon;
     private void cerrarMenu() { if (cajon != null) { f.removeView(cajon); cajon = null; dj = null; } }
     /** Los mismos botones que en pantalla completa, en grande. encima: no esta dividida de verdad, sino sobre el mapa. */
@@ -174,8 +180,9 @@ final class Corta {
     void vuelta() {
         if (punto != null) {
             Senal.medir(Solo.hayRed(c), android.os.SystemClock.elapsedRealtime());
-            int fo = Senal.foco(e.enlazado(), Senal.estado); if (fo != puntoAntes) { puntoAntes = fo; ((GradientDrawable) punto.getBackground()).setColor(fo); punto.setContentDescription(Senal.dice(e.enlazado(), Senal.estado)); }
+            int fo = Senal.foco(Senal.estado); if (fo != puntoAntes) { puntoAntes = fo; ((GradientDrawable) punto.getBackground()).setColor(fo); punto.setContentDescription(Senal.dice(Senal.estado)); }
         }
+        if (tel != null) { String s = e.diceTelefono(); int k = e.conexion(); if (!s.contentEquals(tel.getText())) tel.setText(s); if (k != telAntes) { telAntes = k; tel.setBackground(fondo(k == 1 ? 0xFFFFC21A : k == 2 ? VIDRIO : 0xE02A2E38, u)); tel.setTextColor(k == 1 ? 0xFF1A1300 : TEXTO); } }
         pausa.musica(e.sonando());
         if (hora != null) {
             String t = Principal.hora(java.util.Calendar.getInstance(), android.text.format.DateFormat.is24HourFormat(c)), k = e.velocidad();
