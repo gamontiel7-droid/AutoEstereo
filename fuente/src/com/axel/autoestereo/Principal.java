@@ -73,8 +73,8 @@ public final class Principal extends Activity {
         try { Enlazado.encender(this); } catch (RuntimeException e) { /* se intenta en la vuelta */ }
     }
     // Con la pantalla dividida se sigue viendo aunque se este tocando la otra app.
-    @Override protected void onStart() { super.onStart(); visible = true; esta = this; vista = ""; h.removeCallbacks(refresco); h.post(refresco); }
-    @Override protected void onStop() { super.onStop(); if (traduce != null) { traduce.cerrar(); traduce = null; if (panel.equals("traductor")) panel = ""; } if (esta == this) { visible = false; esta = null; } h.removeCallbacks(refresco); }
+    @Override protected void onStart() { super.onStart(); visible = true; Caida.seVe(this, true); esta = this; vista = ""; h.removeCallbacks(refresco); h.post(refresco); }
+    @Override protected void onStop() { super.onStop(); Caida.seVe(this, false); if (traduce != null) { traduce.cerrar(); traduce = null; if (panel.equals("traductor")) panel = ""; } if (esta == this) { visible = false; esta = null; } h.removeCallbacks(refresco); }
     private Corta corta;
     int ancho() { return raiz.getWidth(); }
     int alto() { return raiz.getHeight(); }

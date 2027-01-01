@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.axel.autoestereo" android:versionCode="67" android:versionName="4.7">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.axel.autoestereo" android:versionCode="68" android:versionName="4.8">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.BLUETOOTH"/>
@@ -23,7 +23,7 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <application android:label="Auto Estéreo" android:icon="@drawable/ic_app" android:allowBackup="false" android:usesCleartextTraffic="true" android:theme="@style/Tema">
-        <activity android:name=".Principal" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode">
+        <activity android:name=".Principal" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density|fontScale|locale|layoutDirection|touchscreen|mcc|mnc">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <layout android:minWidth="150dp" android:minHeight="150dp"/>
         </activity>

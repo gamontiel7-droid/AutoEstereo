@@ -144,7 +144,7 @@ final class Mitad {
         String s = Build.VERSION.SDK_INT < 24 || !permitido() ? "apagadas de fábrica" : k != null && Enlazado.p(k).getInt("no_divide", 0) == Actualizador.actual(k) ? "permitidas, pero no se logró" : "permitidas";
         String bt;
         try { android.bluetooth.BluetoothAdapter a = android.bluetooth.BluetoothAdapter.getDefaultAdapter(); bt = a == null ? "no lo deja usar" : a.isEnabled() ? "prendido" : "apagado"; } catch (RuntimeException x) { bt = "no lo deja usar"; }
-        return (k == null ? "" : "Conexión: " + k.diceConexion() + " · ") + "Dos ventanas: " + s + " · Red privada: " + (k == null || !Entrar.sirve(k) ? "no la trae" : !Entrar.permiso(k) ? "falta permiso" : "sí") + " · Spotify: " + Mando.modo(k) + " · Bluetooth: " + bt + " · Android " + Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + ") · Memoria " + memoria(k) + " · Radio: " + (k == null || Radio.interna(k) == null ? "por internet" : Radio.interna(k).split("/")[0]);
+        return (k == null ? "" : "Conexión: " + k.diceConexion() + " · ") + "Último cierre: " + Caida.dice(k) + " · Dos ventanas: " + s + " · Red privada: " + (k == null || !Entrar.sirve(k) ? "no la trae" : !Entrar.permiso(k) ? "falta permiso" : "sí") + " · Spotify: " + Mando.modo(k) + " · Bluetooth: " + bt + " · Android " + Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + ") · Memoria " + memoria(k) + " · Radio: " + (k == null || Radio.interna(k) == null ? "por internet" : Radio.interna(k).split("/")[0]);
     }
     void otroLado() {
         Enlazado.p(e).edit().putBoolean("izquierda", !izquierda()).apply();

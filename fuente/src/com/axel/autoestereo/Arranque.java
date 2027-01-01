@@ -9,6 +9,7 @@ public final class Arranque extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         String a = i == null ? null : i.getAction();
         if (!Intent.ACTION_BOOT_COMPLETED.equals(a) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) return;
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) Caida.apunta(c, "se actualizó");
         try { Enlazado.encender(c); } catch (RuntimeException e) { return; }
         if (Enlazado.puede(c)) try { c.startActivity(new Intent(c, Principal.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException e) { /* lo abre el */ }
     }

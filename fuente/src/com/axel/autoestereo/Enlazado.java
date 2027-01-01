@@ -112,6 +112,8 @@ public final class Enlazado extends Service {
         Orbe.ponerTraje(p(this).getString("traje", ""));
         Orbe.animar = p(this).getBoolean("animar", true);
         startForeground(1, nota());
+        Caida.cuidar(this);
+        if (i == null && actual == null && Caida.volvio(this)) h.postDelayed(new Runnable() { @Override public void run() { if (!Principal.visible && puede(Enlazado.this)) menu(); } }, 1500);
         if (actual == null) { actual = this; late(); agarrarCandados(); solo = new Solo(this, h); sonido = new Sonido(this, h); entrar = new Entrar(this); mitad = new Mitad(this, h); regresar(); h.post(cuidar); h.postDelayed(new Runnable() { @Override public void run() { solo.mando.despertar(); } }, 8000); }
         return START_STICKY;
     }
@@ -332,7 +334,7 @@ public final class Enlazado extends Service {
                     if (mia != vuelta) return;
                     if (x != null && !x.id.equals(t.id)) { t = x; nombre = t.nombre; direccion = t.direccion; id = t.id; llave = p(this).getString("llave_" + t.id, ""); hazn = 0; abierto = ""; continue; }
                 }
-                Thread.sleep(bt ? modo != 0 ? 700 : 2000 : porWifi && modo > 1 ? 250 : oyendo || modo != 0 || auxilio > 0 ? 500 : 1000);
+                Thread.sleep(bt ? modo != 0 ? 700 : 2000 : modo > 1 ? 250 : oyendo || modo != 0 || auxilio > 0 ? 500 : 1000);
             } catch (InterruptedException e) { return; }
             catch (Exception e) {
                 cortes++; pu.mal();
@@ -400,7 +402,7 @@ public final class Enlazado extends Service {
         porWifi = j.optBoolean("porwifi");
         final long vz = j.optLong("voz");
         final int mo = modo; final boolean pl = j.optBoolean("platica") || j.optBoolean("bajito"), pw = porWifi;
-        h.post(new Runnable() { @Override public void run() { if (sonido != null && fase == LISTO) sonido.fijar(pw, mo, pl, vz); } });
+        h.post(new Runnable() { @Override public void run() { if (sonido != null && fase == LISTO) sonido.fijar(pw || vz != 0, mo, pl, vz); } });
         String tr = j.optString("traje", "?");
         if (!tr.equals("?") && !tr.equals(Orbe.traje()) && tr.length() < 14000) { Orbe.ponerTraje(tr); p(this).edit().putString("traje", tr).apply(); }
         baileTel = j.optString("baile");
@@ -457,10 +459,12 @@ public final class Enlazado extends Service {
     static boolean loPidio(String texto, String que) { return Comandos.limpiar(texto).matches(".*\\b(?:abre|abreme|muestra|muestrame|ensename|ve al|regresa|vuelve|cierra|quita)\\b.*\\b(?:" + que + ")\\b.*"); }
     private void deAlexia(String z) {
         long t = android.os.SystemClock.elapsedRealtime();
-        if (z.equals("spotify") && !loPidio(texto, "spotify|spotifai|espotifai")) { sinMenu = t + 40000; solo.orden("despierta"); return; }
+        if (z.equals("spotify") && !loPidio(texto.equals(atendido) ? "" : texto, "spotify|spotifai|espotifai")) { sinMenu = t + 40000; solo.orden("despierta"); return; }
         if (z.equals("menu") && t < sinMenu && !loPidio(texto, "menu|circulo|asistente|pantalla|mapa|mapas|waze|maps")) return;
+        if (z.equals("spotify")) atendido = texto; // "abre Spotify" vale una vez: la frase se queda escrita y lo volvia a abrir encima
         hacer(z);
     }
+    private String atendido = "";
     void hacer(String z) {
         if (z.equals("destraba")) { destraba(); return; }
         if (z.startsWith("animar")) { animar(z.endsWith("1")); return; }
@@ -663,7 +667,7 @@ public final class Enlazado extends Service {
         Senal.medir(Solo.hayRed(Enlazado.this), android.os.SystemClock.elapsedRealtime());
         if (antena == null) antena = new Antena(Enlazado.this);
         try { antena.tic(); } catch (RuntimeException e) { /* este estereo no deja mover su WiFi */ }
-        if (Principal.visible && !Mitad.dividida()) Actualizador.ofrecer(Principal.esta != null ? Principal.esta : Enlazado.this);
+        if (Principal.visible && !Mitad.dividida() && modo == 0 && !sonando() && llamada == 0 && rapidez < 1 && !(solo != null && (solo.aCargo() || djPuesto()))) Actualizador.ofrecer(Principal.esta != null ? Principal.esta : Enlazado.this);
         if (Principal.visible) bolaQuitada = false;
         if (fase != LISTO && sonido != null) sonido.soltar(); else if (sinSenal && sonido != null) sonido.soltarFoco();
         if (midiendo && android.os.SystemClock.elapsedRealtime() - pideVel > 10000) soltarGps();

@@ -1,10 +1,15 @@
 {
- "codigo": 67,
- "nombre": "4.7",
- "archivo": "AutoEstereo-4.7.apk",
- "sha256": "7dde4cd957cf5cee2479213d3afa28ab10fac5e7f9fb4f83f17c9a943dc2fd7a",
- "cambios": "Conexión más firme con el teléfono: ya no se cambia de red por un tropiezo y se recupera más rápido.",
+ "codigo": 68,
+ "nombre": "4.8",
+ "archivo": "AutoEstereo-4.8.apk",
+ "sha256": "77e8b85b7cc2354641b0eee1cc49d2efc6492853dfb7c9630d84ba50976c8660",
+ "cambios": "Si la pantalla se cierra, regresa sola y apunta por qué. Ya no se actualiza con música ni andando. Lista para contestar con la voz de Alexia.",
  "historia": [
+  {
+   "codigo": 68,
+   "nombre": "4.8",
+   "cambios": "Si la pantalla se cierra, regresa sola y apunta por qué. Ya no se actualiza con música ni andando. Lista para contestar con la voz de Alexia."
+  },
   {
    "codigo": 67,
    "nombre": "4.7",
