@@ -420,7 +420,7 @@ public final class Enlazado extends Service {
         oidoAntes = t;
         if (!t.startsWith("Dijiste: ")) return;
         final String d = t.substring(9);
-        h.post(new Runnable() { @Override public void run() { if (actual == null) return; int f = Fiesta.pide(d); if (f >= 0) solo.fiesta.poner(f == 1); solo.radio.oye(d); } });
+        h.post(new Runnable() { @Override public void run() { if (actual == null) return; int f = Fiesta.pide(d); if (f >= 0 && !dj) solo.fiesta.poner(f == 1); solo.radio.oye(d); } });
     }
     /** Solo estas cosas puede pedir el telefono. */
     /** Suelta lo que tenga callado al estereo y le sube si estaba en cero o casi. */
@@ -449,7 +449,7 @@ public final class Enlazado extends Service {
         else if (z.startsWith("p:") && z.length() > 2) solo.orden("poner:" + z.substring(2));
         else if (z.equals("r") || z.startsWith("r:")) { String r = z.length() > 2 ? z.substring(2).trim() : ""; if (r.equals("parar")) solo.radio.apagar(); else solo.radio.poner(r, false); }
         else if (z.equals("menu")) { Principal.panel = ""; menu(); }
-        else if (z.equals("llamadas") || z.equals("mensajes") || z.equals("traductor")) { if (fase == LISTO) { Principal.panel = z; menu(); } }
+        else if (z.equals("llamadas") || z.equals("mensajes") || z.equals("traductor")) { if (fase == LISTO || z.equals("traductor")) { Principal.panel = z; menu(); } }
         else if (z.equals("actualiza")) { menu(); h.postDelayed(new Runnable() { @Override public void run() { Actualizador.todo(Principal.visible && Principal.esta != null ? Principal.esta : Enlazado.this); } }, 1500); }
         else if (z.equals("sube") || z.equals("baja")) volumen(z.equals("sube"));
         else if (z.startsWith("wifi:")) unirseRed(z.substring(5));
@@ -503,6 +503,15 @@ public final class Enlazado extends Service {
     String diceTelefono() { int k = conexion(); return k == 0 ? "Sin teléfono\nToca para elegir" : nombre + "\n" + (sinSenal ? "Reconectando…" : k == 1 ? "Conexión inestable" : enUso ? "Conectado, en uso" : "Conectado, en pausa"); }
     /** Se puede cambiar de WiFi sin perder al telefono. */
     boolean libreDeRed() { return fase == SOLO || fase == LISTO && (direccion.equals(Entrar.CASA) || Diente.es(direccion)); }
+    boolean djPuesto() { return fase == LISTO && (dj || remix) || solo != null && solo.fiesta.puesto(); }
+    volatile boolean traduciendo;
+    private boolean paraTraducir, radioTraducir;
+    /** Mientras el traductor oye o habla, la musica se pausa; al terminar regresa. */
+    void traduce(boolean si) {
+        if (si == traduciendo || solo == null) return;
+        if (si) { radioTraducir = solo.radio.fuente == Radio.INTERNET; if (radioTraducir) solo.radio.atiende("pausa"); paraTraducir = solo.mando.suena() == 1; traduciendo = true; if (paraTraducir) solo.mando.haz("pausa", ""); }
+        else { traduciendo = false; if (paraTraducir) solo.mando.haz("play", ""); paraTraducir = false; if (radioTraducir) solo.radio.reanudar(); radioTraducir = false; }
+    }
     boolean enlazado() { return fase == LISTO && !sinSenal; }
     volatile boolean pin; // el telefono pide PIN para ver las llamadas
 

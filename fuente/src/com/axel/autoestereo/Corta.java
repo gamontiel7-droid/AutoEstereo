@@ -82,8 +82,8 @@ final class Corta {
         }
         // El foco sale igual dividida o encima del mapa.
         punto = new View(c);
-        GradientDrawable pg = new GradientDrawable(); pg.setShape(GradientDrawable.OVAL); pg.setColor(Senal.foco(Senal.estado)); pg.setStroke(Math.max(1, Math.round(2 * u)), 0x66FFFFFF); punto.setBackground(pg);
-        punto.setOnClickListener(toque(new Runnable() { @Override public void run() { e.aviso = Senal.dice(Senal.estado); } }));
+        GradientDrawable pg = new GradientDrawable(); pg.setShape(GradientDrawable.OVAL); pg.setColor(Senal.foco()); pg.setStroke(Math.max(1, Math.round(2 * u)), 0x66FFFFFF); punto.setBackground(pg);
+        punto.setOnClickListener(toque(new Runnable() { @Override public void run() { e.aviso = Senal.dice(); } }));
         en(f, punto, W - 34 * u, 68 * u, 22 * u, 22 * u);
         if (lado == null) { // arriba a la izquierda: con que telefono esta
             tel = new TextView(c); tel.setMaxLines(2); tel.setEllipsize(TextUtils.TruncateAt.END); tel.setGravity(Gravity.CENTER_VERTICAL); tel.setPadding(Math.round(7 * u), 0, Math.round(4 * u), 0); tel.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * u);
@@ -121,8 +121,8 @@ final class Corta {
         cajon.setClickable(true);
         GradientDrawable g = new GradientDrawable(); g.setColor(0xF80B1730); g.setCornerRadius(18 * u); g.setStroke(1, 0x66A0CDFF); cajon.setBackground(g);
         final boolean sin = e.fase == Enlazado.SOLO;
-        String[][] z = {{"Llamadas", "llamadas"}, {sin ? "Buscar" : "DJ", sin ? "remix" : "dj"}, {sin ? "Géneros" : "Mensajes", sin ? "dj" : "mensajes"}, {"Maps", "maps"}, {"Waze", "waze"}, {"Spotify", "spotify"}, {"Productividad", "productividad"}, {Orbe.traje().isEmpty() ? "Pantalla completa" : Orbe.animar ? "Animar: SÍ" : "Animar: NO", Orbe.traje().isEmpty() ? "menu" : "animar"}, {"Traductor", "traductor"}, {"Cerrar menú", ""}};
-        float w = W - 20 * u, al = H - 72 * u, bw = (w - 30 * u) / 2, bh = (al - 60 * u) / 5;
+        String[][] z = {{"Llamadas", "llamadas"}, {e.djPuesto() ? "DJ: SÍ" : "Modo DJ", "dj"}, {"Música", "musica"}, {sin ? "Buscar" : "Mensajes", sin ? "remix" : "mensajes"}, {"Radio", "radio"}, {"Maps", "maps"}, {"Waze", "waze"}, {"Spotify", "spotify"}, {"Productividad", "productividad"}, {Orbe.traje().isEmpty() ? "Pantalla completa" : Orbe.animar ? "Animar: SÍ" : "Animar: NO", Orbe.traje().isEmpty() ? "menu" : "animar"}, {"Traductor", "traductor"}, {"Cerrar menú", ""}};
+        float w = W - 20 * u, al = H - 72 * u, bw = (w - 30 * u) / 2, filas = (z.length + 1) / 2, bh = (al - (filas + 1) * 10 * u) / filas;
         for (int i = 0; i < z.length; i++) {
             final String q = z[i][1];
             Button b = boton(z[i][0], new Runnable() { @Override public void run() {
@@ -132,6 +132,9 @@ final class Corta {
                 if (q.equals("mensajes")) { if (encima) e.hacer(q); else Principal.panel = q; }
                 else if (q.equals("llamadas") || q.equals("traductor")) Principal.abrirPanel(e, q, encima);
                 else if (q.equals("animar")) { e.animar(!Orbe.animar); e.aviso = Orbe.animar ? "Animación activada" : "Sin animación: solo toma nota y busca"; }
+                else if (q.equals("dj")) e.aqui("dj");
+                else if (q.equals("radio")) e.abrirRadio();
+                else if (q.equals("musica")) { Principal.panel = q; if (encima) e.menu(); }
                 else if (q.equals("menu")) grande.performClick();
                 else if (q.equals("productividad")) e.productividad();
                 else if (q.equals("maps") || q.equals("waze") || q.equals("spotify")) e.hacer(q);
@@ -180,7 +183,7 @@ final class Corta {
     void vuelta() {
         if (punto != null) {
             Senal.medir(Solo.hayRed(c), android.os.SystemClock.elapsedRealtime());
-            int fo = Senal.foco(Senal.estado); if (fo != puntoAntes) { puntoAntes = fo; ((GradientDrawable) punto.getBackground()).setColor(fo); punto.setContentDescription(Senal.dice(Senal.estado)); }
+            int fo = Senal.foco(); if (fo != puntoAntes) { puntoAntes = fo; ((GradientDrawable) punto.getBackground()).setColor(fo); punto.setContentDescription(Senal.dice()); }
         }
         if (tel != null) { String s = e.diceTelefono(); int k = e.conexion(); if (!s.contentEquals(tel.getText())) tel.setText(s); if (k != telAntes) { telAntes = k; tel.setBackground(fondo(k == 1 ? 0xFFFFC21A : k == 2 ? VIDRIO : 0xE02A2E38, u)); tel.setTextColor(k == 1 ? 0xFF1A1300 : TEXTO); } }
         pausa.musica(e.sonando());
@@ -192,7 +195,7 @@ final class Corta {
             if (barra != null && android.os.SystemClock.elapsedRealtime() > barraHasta) quitarBarra();
         }
         if (vivo != null && vivoAntes != (e.platica ? 1 : 0)) { vivoAntes = e.platica ? 1 : 0; vivo.setBackground(redondo(e.platica)); }
-        if (dj != null && djAntes != (e.dj ? 1 : 0)) { djAntes = e.dj ? 1 : 0; dj.setBackground(fondo(e.dj ? 0xFF6C3BD1 : VIDRIO, u)); }
+        if (dj != null && djAntes != (e.djPuesto() ? 1 : 0)) { djAntes = e.djPuesto() ? 1 : 0; dj.setBackground(fondo(djAntes == 1 ? 0xFF6C3BD1 : VIDRIO, u)); }
         orbe.modo(e.sinSenal ? Orbe.SIN_SENAL : e.modo);
         String t = !e.aviso.isEmpty() ? e.aviso : e.modo != 0 && !e.estado.isEmpty() ? e.estado : e.cancion.isEmpty() && e.fase == Enlazado.SOLO ? Principal.linea() : e.cancion;
         if (!t.contentEquals(letrero.getText())) letrero.setText(t);

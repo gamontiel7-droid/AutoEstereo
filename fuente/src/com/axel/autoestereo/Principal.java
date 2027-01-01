@@ -157,8 +157,8 @@ public final class Principal extends Activity {
         if (e != null && e.fase == Enlazado.LISTO && e.auxilio == 0 && (!e.liga.isEmpty() || !e.pide.isEmpty())) { String z = e.pide.isEmpty() ? e.liga : "?" + e.pide; if (!z.equals(ligaQuitada)) { if (!panel.startsWith("ubica")) panelAntes = panel; panel = "ubica" + z; } }
         else ligaQuitada = "";
         if (panel.startsWith("ubica") && (e == null || e.liga.isEmpty() && e.pide.isEmpty())) { panel = panelAntes; panelAntes = ""; }
-        final boolean mus = panel.startsWith("musica");
-        if (!panel.isEmpty() && e != null && (e.fase == Enlazado.LISTO || mus && e.fase == Enlazado.SOLO) && raiz.getWidth() > 0) v = "panel" + panel + (panel.startsWith("ubica") ? raiz.getWidth() + "x" + raiz.getHeight() : mus ? "" + raiz.getWidth() : panel.equals("traductor") ? raiz.getWidth() + "x" + raiz.getHeight() + "-" + tapado() : "");
+        final boolean mus = panel.startsWith("musica") || panel.equals("traductor");
+        if (!panel.isEmpty() && e != null && (e.fase == Enlazado.LISTO || mus && e.fase == Enlazado.SOLO) && raiz.getWidth() > 0) v = "panel" + panel + (panel.startsWith("ubica") ? raiz.getWidth() + "x" + raiz.getHeight() : panel.equals("traductor") ? raiz.getWidth() + "x" + raiz.getHeight() + "-" + tapado() + (e.fase == Enlazado.LISTO && e.puedePrivado() || traduce != null && !traduce.aqui && e.fase == Enlazado.LISTO) : mus ? "" + raiz.getWidth() : "");
         if (traduce != null && !v.startsWith("paneltraductor")) { traduce.cerrar(); traduce = null; }
         else if (e != null && e.fase != Enlazado.LISTO && e.fase != Enlazado.BUSCANDO && !(mus && e.fase == Enlazado.SOLO)) panel = "";
         if (!v.equals(vista)) { vista = v; pintar(e, v.startsWith("listo") ? "listo" : v); }
@@ -184,11 +184,11 @@ public final class Principal extends Activity {
             poner(abajo, e.libroModo ? "🎧 Modo audiolibro" : e.cancion.isEmpty() ? "" : "Suena: " + e.cancion);
             if (!Actualizador.aviso().isEmpty()) poner(arriba, Actualizador.aviso());
             orbe.modo(e.sinSenal ? Orbe.SIN_SENAL : e.modo);
-            if (djAntes != (e.dj ? 1 : 0)) { djAntes = e.dj ? 1 : 0; dj.setBackground(fondo(e.dj ? 0xFF6C3BD1 : VIDRIO)); }
+            if (djAntes != (e.djPuesto() ? 1 : 0)) { djAntes = e.djPuesto() ? 1 : 0; dj.setBackground(fondo(djAntes == 1 ? 0xFF6C3BD1 : VIDRIO)); dj.setText(djAntes == 1 ? "DJ: SÍ" : "Modo DJ"); }
             if (punto != null) {
                 Senal.medir(Solo.hayRed(Principal.this), android.os.SystemClock.elapsedRealtime());
                 int ct = e.conexion(); poner(tel, e.diceTelefono()); if (ct != telAntes) { telAntes = ct; tel.setBackground(fondo(ct == 1 ? 0xFFFFC21A : ct == 2 ? VIDRIO : 0xE02A2E38)); tel.setTextColor(ct == 1 ? OSCURO : 0xFFDBE9FF); }
-                int fo = Senal.foco(Senal.estado); if (fo != puntoAntes) { puntoAntes = fo; ((GradientDrawable) punto.getBackground()).setColor(fo); punto.setContentDescription(Senal.dice(Senal.estado)); }
+                int fo = Senal.foco(); if (fo != puntoAntes) { puntoAntes = fo; ((GradientDrawable) punto.getBackground()).setColor(fo); punto.setContentDescription(Senal.dice()); }
             }
             if (!pendiente.isEmpty()) { String d = pendiente; pendiente = ""; e.aviso = ""; e.navegar(d); }
         }
@@ -198,7 +198,7 @@ public final class Principal extends Activity {
     } };
 
     /** Sin telefono: que se puede hacer ahorita. */
-    static String linea() { return Senal.estado == Senal.SIN ? "Sin internet · suena lo descargado" : Senal.estado == Senal.NO_SE ? "" : "En línea · toca Buscar o Géneros"; }
+    static String linea() { return Senal.estado == Senal.SIN ? "Sin internet · suena lo descargado" : Senal.estado == Senal.NO_SE ? "" : "En línea · toca Música o Modo DJ"; }
     private void poner(TextView t, String s) { if (!s.contentEquals(t.getText())) t.setText(s); }
 
     private Button nuevoActualizar() { acAntes = -1; actualizar = boton("", NORMAL, SUAVE, 18, new Runnable() { @Override public void run() { Actualizador.todo(Principal.this); } }); return actualizar; }
@@ -216,7 +216,7 @@ public final class Principal extends Activity {
         raiz.setPadding(dp(10), dp(8), dp(10), dp(10));
         if (v.startsWith("panelubica")) { ubica(e); return; }
         if (v.equals("panelcodigo")) { codigo = new Codigo(this, e, raiz); return; }
-        if (v.startsWith("paneltraductor")) { traduce = new Traduce(this, e, raiz, tapado()); return; }
+        if (v.startsWith("paneltraductor")) { if (traduce != null && traduce.aqui) traduce.cerrar(); traduce = new Traduce(this, e, raiz, tapado()); return; }
         if (v.startsWith("panelmusica")) { musica = new Musica(this, e, raiz, tapado(), v.startsWith("panelmusicateclado")); return; }
         if (v.startsWith("panel")) { abierto = new Llamadas(this, e, raiz, v.equals("panelmensajes")); return; }
         if (v.startsWith("corta")) {
@@ -369,7 +369,7 @@ public final class Principal extends Activity {
         pg.setShape(GradientDrawable.OVAL); pg.setColor(Senal.color(Senal.estado)); pg.setStroke(Math.max(1, Math.round(2 * u)), 0x66FFFFFF);
         punto.setBackground(pg);
         puntoAntes = 0;
-        punto.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { e.aviso = Senal.dice(Senal.estado); } });
+        punto.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { e.aviso = Senal.dice(); } });
         en(f, punto, 246 * u, 20 * u, 24 * u, 24 * u);
         arriba = texto("", 0, TEXTO); arriba.setTypeface(Typeface.DEFAULT_BOLD); arriba.setMaxLines(4); arriba.setEllipsize(TextUtils.TruncateAt.END); arriba.setShadowLayer(6 * u, 0, u, 0xFF000000); px(arriba, 25 * u);
         en(f, arriba, 8 * u, 62 * u, 285 * u, 122 * u);
@@ -404,7 +404,7 @@ public final class Principal extends Activity {
         en(fondoCaja, barra, 6 * u, 30 * u, 272 * u, 42 * u);
         final boolean sin = e.fase == Enlazado.SOLO; // sin telefono, estos dos son para poner musica
         remix = sin ? orden(e, "Buscar", "remix", VIDRIO, TEXTO, 0) : null;
-        dj = orden(e, sin ? "Géneros" : "DJ", "dj", VIDRIO, TEXTO, 0);
+        dj = boton("Modo DJ", VIDRIO, TEXTO, 0, new Runnable() { @Override public void run() { e.aviso = ""; e.aqui("dj"); } });
         Button prod = boton("Productividad", VIDRIO, TEXTO, 0, new Runnable() { @Override public void run() { e.aviso = ""; e.productividad(); } });
         Button lla = boton("Llamadas", VIDRIO, TEXTO, 0, new Runnable() { @Override public void run() {
             abrirPanel(e, "llamadas", false);
@@ -416,7 +416,7 @@ public final class Principal extends Activity {
         anima = boton("", VIDRIO, TEXTO, 0, new Runnable() { @Override public void run() { if (Orbe.traje().isEmpty()) { e.aviso = "El círculo no baila. Elige un personaje en tu teléfono, en Diseñar"; return; } e.animar(!Orbe.animar); e.aviso = Orbe.animar ? "Animación activada" : "Sin animación: solo toma nota y busca"; } });
         animaAntes = -1;
         Button radio = boton("Radio", VIDRIO, TEXTO, 0, new Runnable() { @Override public void run() { e.aviso = ""; e.abrirRadio(); } });
-        Button generos = boton("Géneros", VIDRIO, TEXTO, 0, new Runnable() { @Override public void run() { e.aviso = ""; panel = "musica"; } }); // abre el menú de música: éxitos, lo nuevo, aleatorio y géneros
+        Button generos = boton("Música", VIDRIO, TEXTO, 0, new Runnable() { @Override public void run() { e.aviso = ""; panel = "musica"; } }); // abre el menú de música: éxitos, lo nuevo, aleatorio y géneros
         java.util.List<Button> lb = new java.util.ArrayList<Button>(java.util.Arrays.asList(lla, remix, dj, generos, aqui(e, "Maps", "maps"), aqui(e, "Waze", "waze"), aqui(e, "Spotify", "spotify"), radio, prod, anima, tra));
         lb.removeAll(java.util.Collections.singleton(null)); // se reparten todo el alto los que haya
         Button[] c = lb.toArray(new Button[0]);
@@ -477,8 +477,8 @@ public final class Principal extends Activity {
     static void abrirPanel(Enlazado e, String cual, boolean menu) {
         e.aviso = "";
         boolean ll = cual.equals("llamadas");
-        if (e.fase != Enlazado.LISTO) e.aviso = ll ? "Las llamadas salen de tu teléfono. Elígelo en pantalla completa." : "El traductor oye con tu teléfono. Elígelo en pantalla completa.";
-        else if (!e.puedePrivado()) e.aviso = "Actualiza Alexia en tu teléfono para usar " + (ll ? "llamadas" : "el traductor");
+        if (ll && e.fase != Enlazado.LISTO) e.aviso = "Las llamadas salen de tu teléfono. Elígelo en pantalla completa.";
+        else if (ll && !e.puedePrivado()) e.aviso = "Actualiza Alexia en tu teléfono para usar llamadas";
         else if (menu) e.hacer(cual); else panel = cual;
     }
     private Button anima;

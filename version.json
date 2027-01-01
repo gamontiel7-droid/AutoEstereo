@@ -1,10 +1,15 @@
 {
- "codigo": 62,
- "nombre": "4.2",
- "archivo": "AutoEstereo-4.2.apk",
- "sha256": "3301fe97b2d6bd8343f7be69dcca16ccb3d35a5dc8374a78c0ff924ccdc075c1",
- "cambios": "Spotify se queda listo desde que prendes el estéreo, modo fiesta, WiFi gratis automático, foco de internet verde o negro, recuadro del teléfono y botón de voz del volante.",
+ "codigo": 63,
+ "nombre": "4.3",
+ "archivo": "AutoEstereo-4.3.apk",
+ "sha256": "91598ed1cd743762b7f96284f792b6e0a57fbfb11dcddb122f12dc27df78e951",
+ "cambios": "Modo DJ, botón Música con géneros, traductor propio cuando no está Alexia (inglés, chino, francés y más) con frases sin internet, y foco verde, rojo o negro.",
  "historia": [
+  {
+   "codigo": 63,
+   "nombre": "4.3",
+   "cambios": "Modo DJ, botón Música con géneros, traductor propio cuando no está Alexia (inglés, chino, francés y más) con frases sin internet, y foco verde, rojo o negro."
+  },
   {
    "codigo": 62,
    "nombre": "4.2",

@@ -5,7 +5,7 @@ import android.media.AudioManager;
 import android.os.Handler;
 import android.os.SystemClock;
 
-/** Modo fiesta: antes de que acabe la cancion la baja, entra la que sigue y la sube, como en un bar. */
+/** Modo DJ: antes de que acabe la cancion la baja, entra la que sigue y la sube, como en un bar. */
 final class Fiesta {
     static final int BAJA = 2500, SUBE = 2500;
     private final Enlazado e;
@@ -24,11 +24,19 @@ final class Fiesta {
     /** "modo fiesta", "como dj en un bar": 1. "quita el modo fiesta": 0. Nada de eso: -1. */
     static int pide(String dicho) {
         String t = java.text.Normalizer.normalize(dicho, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
-        if (!t.matches(".*\\b(?:modo (?:de )?(?:fiesta|antro|party|bar)|como (?:un )?(?:dj|diyei)|como en (?:un |el )?(?:bar|antro))\\b.*")) return -1;
+        if (!t.matches(".*\\b(?:modo (?:de )?(?:fiesta|antro|party|bar|dj|diyei|di jey)|como (?:un )?(?:dj|diyei)|como en (?:un |el )?(?:bar|antro))\\b.*")) return -1;
         return t.matches(".*\\b(?:quita|apaga|sal|desactiva|termina|cancela)\\w*\\b.*") ? 0 : 1;
     }
-    boolean activa() { return e.remix || Enlazado.p(e).getBoolean("fiesta", false); }
-    void poner(boolean si) { Enlazado.p(e).edit().putBoolean("fiesta", si).apply(); e.solo.avisar(si ? "Modo fiesta: mezclo una canción con la otra" : "Modo fiesta apagado"); }
+    boolean activa() { return e.fase == Enlazado.LISTO && (e.remix || e.dj) || Enlazado.p(e).getBoolean("fiesta", false); }
+    boolean puesto() { return Enlazado.p(e).getBoolean("fiesta", false); }
+    /** El boton. Con Alexia, el DJ es ella y aqui se mezcla; sin Alexia, el DJ es el estereo. */
+    void boton() {
+        if (e.fase == Enlazado.LISTO && !e.sinSenal) { if (puesto()) { poner(false); if (!e.dj) return; } e.orden("dj"); return; }
+        boolean si = !puesto();
+        poner(si);
+        if (si && mando.suena() != 1) e.solo.orden("poner:éxitos para fiesta");
+    }
+    void poner(boolean si) { Enlazado.p(e).edit().putBoolean("fiesta", si).apply(); e.solo.avisar(si ? "Modo DJ: mezclo una canción con la otra" : "Modo DJ apagado"); }
     void tic() { if (base < 0 && activa() && e.modo == 0 && !e.sonido.ocupado() && mando.suena() == 1 && toca(mando.va(), mando.dura())) { base = audio.getStreamVolume(AudioManager.STREAM_MUSIC); Enlazado.p(e).edit().putInt("vol_fiesta", base).apply(); inicio = SystemClock.elapsedRealtime(); salto = false; h.post(paso); } }
     private final Runnable paso = new Runnable() { @Override public void run() {
         if (base < 0) return;

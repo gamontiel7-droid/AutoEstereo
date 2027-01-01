@@ -68,7 +68,7 @@ final class Solo {
         if (o.equals("hablar")) escuchar();
         else if (o.equals("cancelar")) { callar(); e.aviso = ""; }
         else if (o.equals("remix")) Principal.panel = "musicateclado";
-        else if (o.equals("dj")) Principal.panel = "musica";
+        else if (o.equals("dj")) fiesta.boton();
         else if (radio.atiende(o)) { /* la radio esta puesta y la orden era para ella */ }
         else if (o.equals("anterior")) tecla(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
         else if (o.equals("siguiente")) tecla(KeyEvent.KEYCODE_MEDIA_NEXT);
@@ -79,7 +79,6 @@ final class Solo {
         else if (o.equals("abre")) { if (!falta()) cerebro.abre(); } // si ya contesta, no se vuelve a abrir
         else if (o.equals("regresa")) { if (!cerebro.trabajando()) regresa(); } // si apenas va abriendo, regresa sola al terminar
         else if (o.equals("seguir") || o.equals("musica")) seguir();
-        else if (o.equals("fiesta")) fiesta.poner(!Enlazado.p(e).getBoolean("fiesta", false));
         else if (o.equals("descargadas")) sinRed();
         else if (o.startsWith("sinred:")) { String u = o.substring(7); if (u.startsWith("spotify:")) Enlazado.p(e).edit().putString("sin_red", u).apply(); sinRed(); }
         else if (o.startsWith("poner:")) poner(o.substring(6));
@@ -114,7 +113,7 @@ final class Solo {
             e.abrir(Mapas.SPOTIFY, "Spotify");
         }
         @Override public void regresar() { regresa(); }
-        @Override public boolean llamada() { int m = ((AudioManager) e.getSystemService(Context.AUDIO_SERVICE)).getMode(); return e.llamada > 0 || m == AudioManager.MODE_RINGTONE || m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION || e.sonido != null && e.sonido.ocupado(); }
+        @Override public boolean llamada() { int m = ((AudioManager) e.getSystemService(Context.AUDIO_SERVICE)).getMode(); return e.llamada > 0 || m == AudioManager.MODE_RINGTONE || m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION || e.traduciendo || e.sonido != null && e.sonido.ocupado(); }
         @Override public boolean otra() { return mando.suena() != 1 && activa(); }
         @Override public void di(String a) { avisar(a); }
     });
@@ -138,7 +137,7 @@ final class Solo {
         }
         if (Senal.estado != Senal.SIN) { sinRedDesde = 0; cambiada = false; return; }
         if (sinRedDesde == 0) sinRedDesde = t;
-        if (!cambiada && t - sinRedDesde > 15000 && cerebro.quiere && !cerebro.trabajando() && mando.suena() == 0 && !e.sonido.ocupado() && e.llamada == 0) { cambiada = true; sinRed(); }
+        if (!cambiada && t - sinRedDesde > 15000 && cerebro.quiere && !cerebro.trabajando() && mando.suena() == 0 && !e.sonido.ocupado() && !e.traduciendo && e.llamada == 0) { cambiada = true; sinRed(); }
     }
     /** Lo que se le cuenta a Alexia. Mientras se esta logrando cuenta como que suena, para que no se lleve la musica al telefono. */
     boolean aCargo() { return activa() || cerebro.aCargo() || radio.fuente != Radio.NADA; }
@@ -229,7 +228,7 @@ final class Solo {
 
     void hacer(String dicho) {
         int f = Fiesta.pide(dicho);
-        if (f >= 0) { fiesta.poner(f == 1); if (f == 1) poner("éxitos de fiesta para bailar"); return; }
+        if (f >= 0) { fiesta.poner(f == 1); Comandos.Orden d = Comandos.entender(dicho); if (f == 1 && d.tipo.equals(Comandos.DJ_SI) && !d.valor.isEmpty()) poner(d.valor); else if (f == 1 && mando.suena() != 1) poner("éxitos para fiesta"); return; }
         Comandos.Orden o = Comandos.entender(dicho);
         String t = o.tipo, v = o.valor;
         if (t.equals(Comandos.PONER) || t.equals(Comandos.REMIX) || t.equals(Comandos.DJ_SI)) { if (v.isEmpty()) seguir(); else poner(t.equals(Comandos.PONER) ? v : v + " mix"); }
