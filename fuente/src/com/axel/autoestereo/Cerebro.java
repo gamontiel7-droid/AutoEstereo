@@ -114,7 +114,7 @@ final class Cerebro {
         // Se insiste por el control. A veces ya tiene la cancion y solo le falta el play.
         if (s != 1 && veces % 2 == 1) m.haz("play", ""); else if (s != 1 || m.directo()) manda();
         veces++;
-        if (veces == 6 && s != 1 && !m.directo()) m.dudar();
+        if (veces == 6 && s != 1) m.dudar();
         proximo = t + 3500;
     }
 
@@ -154,7 +154,7 @@ final class Cerebro {
         m.haz("play", "");
         revivio = t;
         fallidas++;
-        if (fallidas == 4 && !m.directo()) m.dudar();
+        if (fallidas == 4) m.dudar();
         proximo = t + Math.min(30000, 3000L * fallidas); // sin internet no se le insiste a cada rato
     }
 }

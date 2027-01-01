@@ -1,10 +1,15 @@
 {
- "codigo": 64,
- "nombre": "4.4",
- "archivo": "AutoEstereo-4.4.apk",
- "sha256": "22a6a4ed054ca7abf83b64a9ee5e39de820dcfb8aba44b711728a56ddecb8bec",
- "cambios": "Ya no pide leer notificaciones, para que Google no la bloquee. Spotify se maneja de otra forma, sin ese permiso.",
+ "codigo": 65,
+ "nombre": "4.5",
+ "archivo": "AutoEstereo-4.5.apk",
+ "sha256": "ed0cbf075226cf79d15b6a75f332b67eb9a0817b66ed2a3bb93c641989044f45",
+ "cambios": "Spotify ya no se reabre si está abierto, y ahora se conecta con tu cuenta para buscar y tocar sin abrir su pantalla.",
  "historia": [
+  {
+   "codigo": 65,
+   "nombre": "4.5",
+   "cambios": "Spotify ya no se reabre si está abierto, y ahora se conecta con tu cuenta para buscar y tocar sin abrir su pantalla."
+  },
   {
    "codigo": 64,
    "nombre": "4.4",

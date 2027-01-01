@@ -39,7 +39,7 @@ final class Solo {
     }
     final Mando mando;
     final Fiesta fiesta;
-    void cerrar() { fiesta.fin(); radio.apagar(); callar(); mando.cerrar(); try { e.unregisterReceiver(suena); } catch (RuntimeException x) { /* no estaba */ } }
+    void cerrar() { fiesta.fin(); radio.apagar(); callar(); mando.nube.cerrar(); mando.cerrar(); try { e.unregisterReceiver(suena); } catch (RuntimeException x) { /* no estaba */ } }
 
     private final BroadcastReceiver suena = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) {
         mando.oyo(i);
@@ -125,13 +125,16 @@ final class Solo {
     /** Confirma en pantalla y se quita solo. */
     void avisar(String a) { h.removeCallbacks(limpia); dicho = a; e.aviso = a; if (!a.isEmpty() && !cerebro.trabajando()) h.postDelayed(limpia, a.length() < 12 ? 3000 : 9000); }
     private long proximo = 0;
-    void tic() { long t = SystemClock.elapsedRealtime(); if (t < proximo) return; proximo = t + 950; radio.tic(); cerebro.tic(); fiesta.tic(); mantener(t); }
+    void tic() { long t = SystemClock.elapsedRealtime(); if (t < proximo) return; proximo = t + 950; radio.tic(); mando.tic(); cerebro.tic(); fiesta.tic(); mantener(t); }
     private long calentar = SystemClock.elapsedRealtime() + 25000, sinRedDesde = 0;
     private boolean calentada, cambiada;
     /** Spotify siempre listo de fondo, y lo descargado si se va el internet. */
     private void mantener(long t) {
         if (t > calentar && !cerebro.trabajando()) {
             calentar = t + 60000;
+            // Recien prendido el estereo y sin senales de Spotify: esta cerrado de verdad.
+            boolean recien = t < 6 * 60000 && !calentada && !mando.seguro();
+            if (recien) mando.dudar();
             if (!mando.listo()) {
                 mando.despertar();
                 // Al prender el estereo se abre una sola vez, para que ya este listo cuando se pida. Nunca encima del mapa.

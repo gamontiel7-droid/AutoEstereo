@@ -143,6 +143,31 @@ public final class Principal extends Activity {
                 .setPositiveButton("Quitar la vieja", new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d, int k) { dijeVieja = false; try { startActivity(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:com.axel." + "alexia.estereo"))); } catch (RuntimeException x) { /* se quita a mano en Ajustes */ } } })
                 .setNegativeButton("Luego", null).show();
     }
+    /** 1 falta entrar a la cuenta, 2 falta saber cual es este estereo, 0 nada. */
+    private static int faltaSpotify(Enlazado e) { Nube n = e.solo == null ? null : e.solo.mando.nube; return n == null ? 0 : !n.conectada() ? 1 : !n.sabeCual() ? 2 : 0; }
+    private void spotify(final Enlazado e) {
+        final Nube n = e.solo.mando.nube;
+        if (!n.conectada()) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(n.entrar()))); e.aviso = "Entra a tu cuenta de Spotify y acepta"; } catch (Exception x) { e.aviso = "No pude abrir la página de Spotify"; }
+            return;
+        }
+        e.aviso = "Buscando tus aparatos de Spotify…";
+        new Thread(new Runnable() { @Override public void run() {
+            java.util.Map<String, String> m = null; String mal = "Revisa el internet del estéreo";
+            try { m = n.aparatos(); } catch (Exception x) { if (x instanceof SpotifyWeb.Falla) mal = x.getMessage(); }
+            final java.util.Map<String, String> l = m; final String q = mal;
+            h.post(new Runnable() { @Override public void run() {
+                if (isFinishing()) return;
+                e.aviso = l == null ? q : "";
+                if (l == null) return;
+                final String[] ids = l.keySet().toArray(new String[0]);
+                android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(Principal.this).setTitle(ids.length == 0 ? "Spotify no ve ningún aparato" : "¿Cuál es este estéreo?").setNegativeButton("Cerrar", null);
+                if (ids.length == 0) b.setMessage("Abre Spotify en este estéreo, pon una canción y toca otra vez el botón.");
+                else b.setItems(l.values().toArray(new String[0]), new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d, int i) { n.elegir(ids[i]); e.aviso = "Listo: la música siempre sale aquí"; } });
+                b.show();
+            } });
+        } }).start();
+    }
     private Button tel;
     private int telAntes = -1;
     private final Runnable refresco = new Runnable() { @Override public void run() {
@@ -151,7 +176,7 @@ public final class Principal extends Activity {
         if (e != null) e.tamano(raiz.getWidth());
         String v = e == null ? "buscando" : e.fase == Enlazado.LISTO || e.fase == Enlazado.SOLO ? "listo" : e.fase == Enlazado.ELEGIR ? "elegir" + e.telefonos : e.fase == Enlazado.PERMISO ? "permiso" + e.numero : "buscando";
         if (v.equals("listo") && raiz.getWidth() == 0) { h.postDelayed(this, 50); return; }
-        if (v.equals("listo")) v += raiz.getWidth() + "x" + raiz.getHeight() + Enlazado.puede(Principal.this) + e.nombre + (e.fase == Enlazado.SOLO);
+        if (v.equals("listo")) v += raiz.getWidth() + "x" + raiz.getHeight() + Enlazado.puede(Principal.this) + faltaSpotify(e) + e.nombre + (e.fase == Enlazado.SOLO);
         if (v.startsWith("listo") && angosta()) v = "corta" + tapado() + v.substring(5);
         if (e != null && e.auxilio > 0 && e.fase == Enlazado.LISTO) panel = "codigo";
         if (e != null && e.fase == Enlazado.LISTO && e.auxilio == 0 && (!e.liga.isEmpty() || !e.pide.isEmpty())) { String z = e.pide.isEmpty() ? e.liga : "?" + e.pide; if (!z.equals(ligaQuitada)) { if (!panel.startsWith("ubica")) panelAntes = panel; panel = "ubica" + z; } }
@@ -308,6 +333,7 @@ public final class Principal extends Activity {
             lz[0].setText(LUZ[k]);
         } });
         b.addView(lz[0], fila());
+        if (e.solo != null) b.addView(boton(faltaSpotify(e) == 1 ? "Conectar Spotify" : "Spotify: elegir este estéreo", NORMAL, TEXTO, 20, new Runnable() { @Override public void run() { spotify(e); } }), fila());
         final Button[] wg = {null};
         wg[0] = boton(Antena.activa(this) ? "WiFi gratis solo: SÍ" : "WiFi gratis solo: NO", NORMAL, TEXTO, 20, new Runnable() { @Override public void run() {
             boolean si = !Antena.activa(Principal.this);
@@ -381,6 +407,9 @@ public final class Principal extends Activity {
             Button per = boton("⚠ Falta permiso: tócame (para Waze y la reversa)", 0xFFFFB703, OSCURO, 0, new Runnable() { @Override public void run() {
                 try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (RuntimeException x) { e.aviso = "Este estéreo no tiene esa opción"; }
             } });
+            px(per, 17 * u); per.setMaxLines(2); en(f, per, 10 * u, H - 128 * u, 270 * u, 56 * u);
+        } else if (faltaSpotify(e) > 0) {
+            Button per = boton(faltaSpotify(e) == 1 ? "Conectar Spotify (una sola vez)" : "Spotify: elige cuál es este estéreo", 0xFFFFB703, OSCURO, 0, new Runnable() { @Override public void run() { spotify(e); } });
             px(per, 17 * u); per.setMaxLines(2); en(f, per, 10 * u, H - 128 * u, 270 * u, 56 * u);
         }
         vivo = boton("Platicar", VIDRIO, TEXTO, 0, new Runnable() { @Override public void run() { e.aviso = ""; if (e.fase == Enlazado.LISTO) e.orden("platicar"); else e.aviso = "Para platicar, elige arriba tu teléfono"; } });

@@ -503,6 +503,12 @@ public final class Enlazado extends Service {
     String diceTelefono() { int k = conexion(); return k == 0 ? "Sin teléfono\nToca para elegir" : nombre + "\n" + (sinSenal ? "Reconectando…" : k == 1 ? "Conexión inestable" : enUso ? "Conectado, en uso" : "Conectado, en pausa"); }
     /** Se puede cambiar de WiFi sin perder al telefono. */
     boolean libreDeRed() { return fase == SOLO || fase == LISTO && (direccion.equals(Entrar.CASA) || Diente.es(direccion)); }
+    SpotifyWeb.Almacen almacen() { return new SpotifyWeb.Almacen() { @Override public String leer(String k) { return p(Enlazado.this).getString(k, ""); } @Override public void guardar(String k, String v) { p(Enlazado.this).edit().putString(k, v).apply(); } }; }
+    Nube.Casa casaNube() { return new Nube.Casa() {
+        @Override public String[] nombres() { if (misNombres == null) cuento(); try { return java.net.URLDecoder.decode(misNombres == null ? "" : misNombres, "UTF-8").split("\\|"); } catch (java.io.UnsupportedEncodingException x) { return new String[0]; } }
+        @Override public boolean ruido() { return ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); }
+        @Override public void entro(final boolean bien, final String dice) { h.post(new Runnable() { @Override public void run() { aviso = bien ? "Spotify conectado" : dice; menu(); } }); }
+    }; }
     boolean djPuesto() { return fase == LISTO && (dj || remix) || solo != null && solo.fiesta.puesto(); }
     volatile boolean traduciendo;
     private boolean paraTraducir, radioTraducir;
